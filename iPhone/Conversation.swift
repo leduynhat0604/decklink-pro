@@ -190,7 +190,7 @@ final class Conversation {
 
     private func speak(_ s: String) {
         spoken += " " + s
-        guard speaks else { return }
+        guard speaks, s.contains(where: \.isLetter) || s.contains(where: \.isNumber) else { return }
         queued += 1
         phase = .speaking
         audio.say(s, voice: voice) { [weak self] in Task { @MainActor in guard let self else { return }; self.queued = max(0, self.queued - 1); self.settle() } }
@@ -267,6 +267,8 @@ final class Conversation {
         guard !q.isEmpty else { return nil }
         return list.first { n(name($0)) == q } ?? list.first { n(name($0)).hasPrefix(q) } ?? list.first { n(name($0)).contains(q) }
             ?? list.first { let t = n(name($0)); return t.count > 3 && q.contains(t) }
+            // Sai số phiên bản, ví dụ hỏi Bridge 2027 khi máy có Bridge 2026.
+            ?? (q.contains(where: \.isNumber) ? best(q.filter { !$0.isNumber }.trimmingCharacters(in: .whitespaces), list, name) : nil)
     }
 
     nonisolated private static func speechAllowed() async -> Bool {
