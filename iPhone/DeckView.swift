@@ -15,6 +15,8 @@ struct DeckView: View {
 
     @State private var tab = Tab.deck
     @State private var talk: Conversation?
+    @State private var inputSheet: InputSheet?
+    @State private var notchLeft = true
     @Environment(\.scenePhase) private var phase
 
     enum SheetKind: String, Identifiable { case profileSettings; var id: String { rawValue } }
@@ -30,7 +32,11 @@ struct DeckView: View {
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height
-            VStack(spacing: 0) {
+            // Cùng một cây giao diện cho hai chiều, nên xoay máy không làm mất trạng thái của tab đang mở.
+            let outer = wide ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 0))
+            let input = tab == .deck || tab == .running
+            outer {
+                if wide { leftRail.zIndex(1) }
                 Group {
                     switch tab {
                     case .deck: deck(wide: wide)
@@ -43,19 +49,21 @@ struct DeckView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !editing {
-                    let input = tab == .deck || tab == .running
-                    if input, !wide { InputBar(compact: false).padding(.vertical, 4) }
-                    HStack(spacing: 8) { tabBar(wide: wide); if input, wide { InputBar(compact: true).padding(.trailing, 14) } }
+                if wide { if input { rightRail.zIndex(1) } } else if !editing {
+                    if input { InputBar(vertical: false, open: $inputSheet).padding(.vertical, 4) }
+                    tabBar
                 }
             }
-            // Chừa chỗ cho dải đèn và quầng sáng ở mép màn hình.
-            .padding(.horizontal, wide ? 0 : 6).padding(.top, wide ? 14 : 0).padding(.bottom, wide ? 0 : 2)
+            // Chừa chỗ cho dải đèn và quầng sáng ở mép màn hình. Khi ngang, thanh home đã ẩn nên dùng luôn phần mép dưới.
+            .padding(.leading, wide ? (notchLeft ? 0 : 20 - geo.safeAreaInsets.leading) : 6).padding(.trailing, wide ? (notchLeft ? 20 - geo.safeAreaInsets.trailing : 0) : 6).padding(.top, wide ? Self.edge : 0).padding(.bottom, wide ? Self.edge - geo.safeAreaInsets.bottom : 2)
             .background { if tab == .deck, let profile { ProfileBackground(profile: profile).animation(.easeInOut(duration: 0.25), value: profile.id) } else { Color.black.ignoresSafeArea() } }
         }
+        .onAppear(perform: findNotch)
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in Task { try? await Task.sleep(for: .milliseconds(60)); findNotch() } }
         .ignoresSafeArea(.keyboard)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        .inputSheets($inputSheet)
         .sheet(item: $target, onDismiss: nil) { t in ButtonEditorView(target: t) }
         .sheet(item: $sheet) { s in
             switch s {
@@ -87,39 +95,89 @@ struct DeckView: View {
 
     @ViewBuilder private func deck(wide: Bool) -> some View {
         if let profile {
-            VStack(spacing: wide ? 4 : 8) {
-                if wide {
-                    HStack(spacing: 10) { lead(profile, wide: true); strip(profile); pageBar(profile, named: false); status(profile); controls(profile) }
-                        .frame(height: 40).padding(.horizontal, 6)
-                } else {
-                    HStack(spacing: 8) { lead(profile, wide: false); Spacer(minLength: 4); status(profile); controls(profile) }
+            VStack(spacing: 8) {
+                if !wide {
+                    HStack(spacing: 8) { lead(profile); Spacer(minLength: 4); status(profile); controls(profile) }
                         .frame(height: 40).padding(.horizontal, 14)
-                    strip(profile)
+                    strip(profile, vertical: false)
                 }
                 pager(profile, wide: wide)
-                if !wide { pageBar(profile, named: true) }
+                if !wide { pageBar(profile) }
             }
         } else { empty }
     }
 
-    private func tabBar(wide: Bool) -> some View {
-        HStack(spacing: 0) {
-            ForEach(Tab.allCases, id: \.self) { t in
-                let on = t == tab, layout = wide ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 3))
-                Button { Haptics.press(); tab = t } label: {
-                    layout {
-                        Image(systemName: t.icon).font(.system(size: wide ? 15 : 19, weight: .medium)).frame(height: wide ? 18 : 22)
-                        Text(t.title).font(.system(size: wide ? 12 : 10.5, weight: .semibold))
-                    }
-                    .foregroundStyle(on ? Theme.accent : .white.opacity(0.5))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .bottom) { if on { Capsule().fill(Theme.accent).frame(width: 34, height: 2.5) } }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityLabel(t.title).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tab-\(t.rawValue)")
+    private var tabBar: some View {
+        HStack(spacing: 0) { ForEach(Tab.allCases, id: \.self) { tabButton($0, wide: false) } }.frame(height: 50).padding(.horizontal, 14)
+    }
+
+    private func tabButton(_ t: Tab, wide: Bool) -> some View {
+        let on = t == tab
+        return Button { Haptics.press(); tab = t } label: {
+            VStack(spacing: 3) {
+                Image(systemName: t.icon).font(.system(size: wide ? 17 : 19, weight: .medium)).frame(height: wide ? 20 : 22)
+                Text(t.title).font(.system(size: wide ? 9.5 : 10.5, weight: .semibold)).lineLimit(1).fixedSize()
             }
+            .foregroundStyle(on ? Theme.accent : .white.opacity(0.5))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { if on, wide { RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.accent.opacity(0.16)) } }
+            .overlay(alignment: .bottom) { if on, !wide { Capsule().fill(Theme.accent).frame(width: 34, height: 2.5) } }
+            .contentShape(Rectangle())
         }
-        .frame(height: wide ? 36 : 50).padding(.horizontal, 14)
+        .buttonStyle(.plain).accessibilityLabel(t.title).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tab-\(t.rawValue)")
+    }
+
+    // MARK: Hai thanh bên khi máy ngang
+
+    static let edge: CGFloat = 14
+    /// iOS chừa lề như nhau ở hai bên, nhưng tai thỏ chỉ nằm một bên; bên còn lại được dùng gần sát mép.
+    private func findNotch() {
+        let s = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        if let o = s?.interfaceOrientation, o.isLandscape { withAnimation(.snappy) { notchLeft = o == .landscapeRight } }
+    }
+    static let rail: CGFloat = 60
+
+    /// Bên trái: trạng thái, các tab và nút sửa.
+    private var leftRail: some View {
+        VStack(spacing: 0) {
+            if let profile {
+                Button { tab = .settings } label: {
+                    VStack(spacing: 2) {
+                        Circle().fill(statusColor).frame(width: 7, height: 7)
+                        Text(shortStatus).font(.system(size: 9.5, weight: .medium)).foregroundStyle(statusColor).lineLimit(1).fixedSize()
+                    }.frame(maxWidth: .infinity).frame(height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+                .accessibilityLabel(client.isOnline ? "Online" : "Offline").accessibilityValue("\(title(profile)), \(statusText)").accessibilityIdentifier("status")
+            }
+            if editing { Spacer(); if let profile { pageMenu(profile) }; Spacer() } else { ForEach(Tab.allCases, id: \.self) { tabButton($0, wide: true) } }
+            if tab == .deck, profile != nil { editToggle }
+        }.frame(width: Self.rail)
+    }
+
+    /// Bên phải: đổi profile, đổi trang, Nói, Phím tắt và Chụp.
+    private var rightRail: some View {
+        VStack(spacing: 6) {
+            if tab == .deck, let profile {
+                if container != .root { backButton }
+                strip(profile, vertical: true)
+                pageDots(profile)
+            } else { Spacer(minLength: 0) }
+            if !editing { InputBar(vertical: true, open: $inputSheet) }
+        }.frame(width: Self.rail)
+    }
+
+    /// Chạm để sang trang kế, tới trang cuối thì quay về đầu. Vuốt trên lưới vẫn dùng được.
+    @ViewBuilder private func pageDots(_ p: Profile) -> some View {
+        let n = p.pages(in: container).count, i = min(client.view.page, n - 1)
+        if n > 1 {
+            Button { Haptics.press(); navigate(.page((i + 1) % n)) } label: {
+                VStack(spacing: 3) {
+                    Text("\(i + 1)/\(n)").font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(.white)
+                    HStack(spacing: 4) { ForEach(0..<min(n, 8), id: \.self) { Circle().fill(.white.opacity($0 == i ? 0.9 : 0.28)).frame(width: 4, height: 4) } }
+                }.frame(width: 52, height: 34).background(Theme.surface, in: Capsule()).contentShape(Rectangle())
+            }.buttonStyle(PressStyle()).accessibilityLabel("Trang \(i + 1) trên \(n)").accessibilityHint("Chạm để sang trang kế").accessibilityIdentifier("page-indicator")
+        }
     }
 
     private var empty: some View {
@@ -164,7 +222,7 @@ struct DeckView: View {
         }
     }
 
-    @ViewBuilder private func lead(_ p: Profile, wide: Bool) -> some View {
+    @ViewBuilder private func lead(_ p: Profile) -> some View {
         if container != .root {
             backButton
             Text(title(p)).font(.headline).lineLimit(1)
@@ -256,6 +314,8 @@ struct DeckView: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: .init(get: { client.view.page }, set: { if let v = $0 { client.view.page = v } }))
             .scrollDisabled(pages.count < 2)
+            // Quầng sáng của hàng trên và hàng dưới được tràn ra ngoài lưới, nhưng trang bên cạnh thì không.
+            .scrollClipDisabled().mask { Rectangle().padding(.vertical, -Self.edge).padding(.horizontal, wide ? -3 : 0) }
         }
         .id(container) // vào/ra thư mục là một lưới mới
         .id(p.id)
@@ -264,10 +324,10 @@ struct DeckView: View {
     private func grid(_ p: Profile, _ page: Page, in size: CGSize, wide: Bool) -> some View {
         // Xoay ngang thì hàng và cột hoán đổi, thứ tự nút giữ nguyên.
         let cols = wide ? p.rows : p.columns, rows = wide ? p.columns : p.rows
-        let gap: CGFloat = max(cols, rows) > 5 ? 8 : 12, margin: CGFloat = wide ? 6 : 14
-        // Nút luôn vuông để logo phủ kín mà không bị cắt.
-        let h = floor(min((size.height - 14 - gap * CGFloat(rows - 1)) / CGFloat(rows), 150))
-        let w = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols), h))
+        let gap: CGFloat = max(cols, rows) > 5 ? 8 : wide ? 10 : 12, margin: CGFloat = wide ? 0 : 14
+        // Nút vuông để logo phủ kín mà không bị cắt; máy ngang được rộng hơn tối đa 10% để lấp hết bề ngang.
+        let h = floor(min((size.height - (wide ? 0 : 14) - gap * CGFloat(rows - 1)) / CGFloat(rows), wide ? 170 : 150))
+        let w = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols), wide ? h * 1.1 : h))
         let face = CGSize(width: max(w, 20), height: max(wide ? h : min(h, w), 20))
         return VStack(spacing: gap) {
             ForEach(0..<rows, id: \.self) { r in
@@ -338,7 +398,7 @@ struct DeckView: View {
 
     // MARK: Trang và profile
 
-    @ViewBuilder private func pageBar(_ p: Profile, named: Bool) -> some View {
+    @ViewBuilder private func pageBar(_ p: Profile) -> some View {
         let pages = p.pages(in: container), i = min(client.view.page, pages.count - 1)
         HStack(spacing: 14) {
             if pages.count > 1 {
@@ -348,7 +408,7 @@ struct DeckView: View {
                     ForEach(pages.indices, id: \.self) { k in
                         Capsule().fill(.white.opacity(k == i ? 0.9 : 0.25)).frame(width: k == i ? 16 : 6, height: 6)
                     }
-                    if named, !pages[i].name.isEmpty { Text(pages[i].name).font(.caption2.weight(.medium)).foregroundStyle(.secondary).lineLimit(1) }
+                    if !pages[i].name.isEmpty { Text(pages[i].name).font(.caption2.weight(.medium)).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 .animation(.snappy(duration: 0.2), value: i)
                 .accessibilityElement(children: .ignore).accessibilityLabel("Trang \(i + 1) trên \(pages.count)").accessibilityIdentifier("page-indicator")
@@ -356,40 +416,48 @@ struct DeckView: View {
                     .disabled(i == pages.count - 1).accessibilityLabel("Trang sau").accessibilityIdentifier("page-next")
             }
         }
-        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(height: named ? 26 : 28)
+        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(height: 26)
     }
 
     /// Đổi profile bằng một chạm; profile đang dùng hiện cả tên.
-    private func strip(_ p: Profile) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+    private func strip(_ p: Profile, vertical: Bool) -> some View {
+        let line = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return ScrollViewReader { proxy in
+            ScrollView(vertical ? .vertical : .horizontal) {
+                line {
                     ForEach(client.config.profiles) { q in
                         let on = q.id == p.id, tint = Color(hex: q.accent)
                         Button { Haptics.press(); select(q.id) } label: {
-                            HStack(spacing: 7) {
+                            let label = vertical ? AnyLayout(VStackLayout(spacing: 1)) : AnyLayout(HStackLayout(spacing: 7))
+                            label {
                                 Image(systemName: q.symbol).font(.system(size: 16, weight: .medium))
-                                if on { Text(q.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
+                                if on, vertical { Text(q.name).font(.system(size: 8.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 3) }
+                                if on, !vertical { Text(q.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
                             }
                             .foregroundStyle(on ? .white : .white.opacity(0.55))
-                            .padding(.horizontal, on ? 14 : 0).frame(minWidth: 42).frame(height: 38)
-                            .background(on ? tint.opacity(0.28) : Theme.surface, in: Capsule())
-                            .overlay { if on { Capsule().strokeBorder(tint.opacity(0.8), lineWidth: 1) } }
+                            .padding(.horizontal, on && !vertical ? 14 : 0).frame(minWidth: 42).frame(width: vertical ? 58 : nil, height: 38)
+                            .background(on ? tint.opacity(0.28) : Theme.surface, in: RoundedRectangle(cornerRadius: vertical ? 14 : 19, style: .continuous))
+                            .overlay { if on { RoundedRectangle(cornerRadius: vertical ? 14 : 19, style: .continuous).strokeBorder(tint.opacity(0.8), lineWidth: 1) } }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle()).id(q.id)
                         .accessibilityLabel(q.name).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("profile-\(q.name)")
                     }
                 }
-                .padding(.horizontal, 6)
+                .padding(vertical ? .vertical : .horizontal, 6)
             }
             .scrollIndicators(.hidden)
-            .mask { HStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 6); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 22) } }
-            .padding(.horizontal, 8)
+            .mask {
+                if vertical { VStack(spacing: 0) { fade(.top).frame(height: 6); Color.black; fade(.bottom).frame(height: 16) } }
+                else { HStack(spacing: 0) { fade(.leading).frame(width: 6); Color.black; fade(.trailing).frame(width: 22) } }
+            }
+            .padding(.horizontal, vertical ? 0 : 8)
             .onChange(of: p.id, initial: true) { _, id in withAnimation { proxy.scrollTo(id, anchor: .center) } }
         }
-        .frame(height: 42)
+        .frame(height: vertical ? nil : 42)
     }
+    /// Mờ dần ra phía mép.
+    private func fade(_ e: UnitPoint) -> some View { LinearGradient(colors: [.clear, .black], startPoint: e, endPoint: UnitPoint(x: 1 - e.x, y: 1 - e.y)) }
 
     // MARK: Hành vi
 

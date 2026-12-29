@@ -31,7 +31,7 @@ struct FavoritesView: View {
             GeometryReader { g in
                 let wide = g.size.width > g.size.height, cols = wide ? 5 : 3, gap: CGFloat = 12
                 let w = floor((g.size.width - 40 - gap * CGFloat(cols - 1)) / CGFloat(cols))
-                let f = CGSize(width: w, height: wide ? w * 0.68 : w)
+                let f = CGSize(width: w, height: w)
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: gap), count: cols), spacing: gap) {
                         ForEach(items, id: \.button.id) { p, b in

@@ -16,6 +16,8 @@ struct ButtonEditorView: View {
     enum Sheet: Identifiable { case symbol, appIcon, add(Bool); var id: String { switch self { case .symbol: "s"; case .appIcon: "a"; case .add(let l): "add\(l)" } } }
     struct StepRef: Hashable { let id: UUID, long: Bool }
 
+    @Environment(\.verticalSizeClass) private var height
+    private var wide: Bool { height == .compact }
     private var button: DeckButton? { client.config.profile(target.profileID)?.button(target.buttonID) }
     private func edit(_ body: (inout DeckButton) -> Void) {
         guard var b = button else { return }
@@ -29,9 +31,11 @@ struct ButtonEditorView: View {
     var body: some View {
         NavigationStack(path: $path) {
             if let b = button {
+                HStack(spacing: 0) {
+                if wide { KeyFace(button: b, size: 150, state: client.runs[b.id]).padding(.leading, 20) }
                 List {
                     Section {
-                        KeyFace(button: b, size: 116, state: client.runs[b.id]).frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                        if !wide { KeyFace(button: b, size: 116, state: client.runs[b.id]).frame(maxWidth: .infinity).listRowBackground(Color.clear) }
                         TextField("Tên nút", text: bind(\.title, "")).accessibilityIdentifier("button-title")
                         Toggle("Hiện tên", isOn: bind(\.showTitle, true))
                     }
@@ -71,6 +75,7 @@ struct ButtonEditorView: View {
                         }
                         Button("Xoá nút", systemImage: "trash", role: .destructive) { deleting = true }.accessibilityIdentifier("delete-button")
                     }
+                }
                 }
                 .navigationTitle(target.isNew ? "Nút mới" : "Sửa nút").navigationBarTitleDisplayMode(.inline)
                 .toolbar {

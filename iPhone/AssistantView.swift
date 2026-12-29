@@ -24,11 +24,13 @@ struct AssistantView: View {
         GeometryReader { g in
             let wide = g.size.width > g.size.height
             if talk.isOn || !talk.turns.isEmpty { chat(wide) } else {
-                ScrollView {
-                    if wide {
-                        HStack(alignment: .top, spacing: 14) { VStack(spacing: 14) { clock; hello }; VStack(spacing: 14) { claude; usage; mac } }.padding(16)
-                    } else { VStack(spacing: 14) { clock; hello; claude; usage; mac }.padding(16) }
-                }
+                if wide {
+                    // Máy ngang: giờ và nút nói luôn ở bên trái, số liệu cuộn riêng bên phải.
+                    HStack(spacing: 14) {
+                        ScrollView { VStack(spacing: 10) { clock; hello(true) } }.scrollBounceBehavior(.basedOnSize)
+                        ScrollView { VStack(spacing: 12) { claude; mac; usage } }
+                    }.scrollIndicators(.hidden).padding(.trailing, 8)
+                } else { ScrollView { VStack(spacing: 14) { clock; hello(false); claude; usage; mac }.padding(16) } }
             }
         }
         .task(id: phase) {
@@ -60,9 +62,9 @@ struct AssistantView: View {
         return nil
     }
 
-    private var hello: some View {
-        VStack(spacing: 14) {
-            Button { begin() } label: { Orb(phase: .off).frame(width: 150, height: 150) }.buttonStyle(PressStyle()).disabled(blocked != nil).opacity(blocked == nil ? 1 : 0.4)
+    private func hello(_ wide: Bool) -> some View {
+        VStack(spacing: wide ? 7 : 14) {
+            Button { begin() } label: { Orb(phase: .off).frame(width: wide ? 92 : 150, height: wide ? 92 : 150) }.buttonStyle(PressStyle()).disabled(blocked != nil).opacity(blocked == nil ? 1 : 0.4)
                 .accessibilityLabel("Bắt đầu nói chuyện").accessibilityIdentifier("talk")
             Text(greeting).font(.system(size: 21, weight: .bold))
             Text(blocked ?? "Chạm rồi cứ nói bình thường. Mình trả lời xong sẽ tự nghe tiếp.").font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
@@ -74,7 +76,7 @@ struct AssistantView: View {
                     }
                 } label: { Label(brain.title, systemImage: "brain").font(.system(size: 12, weight: .semibold)) }
             }
-        }.padding(.vertical, 10).frame(maxWidth: .infinity)
+        }.padding(.vertical, wide ? 0 : 10).frame(maxWidth: .infinity)
     }
     private var greeting: String {
         switch Calendar.current.component(.hour, from: Date()) { case 4..<11: "Chào buổi sáng"; case 11..<14: "Chào buổi trưa"; case 14..<18: "Chào buổi chiều"; default: "Chào buổi tối" }
@@ -83,7 +85,10 @@ struct AssistantView: View {
     private func begin() { Haptics.press(); Task { await talk.start() } }
 
     private func chat(_ wide: Bool) -> some View {
-        VStack(spacing: 10) {
+        // Máy ngang: lời thoại và ô gõ bên trái, quả cầu và nút điều khiển bên phải.
+        let split = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 10))
+        return split {
+            VStack(spacing: 10) {
             ScrollViewReader { p in
                 ScrollView {
                     VStack(spacing: 10) {
@@ -102,25 +107,32 @@ struct AssistantView: View {
                     HStack { Button("Không") { talk.answer(false) }.buttonStyle(.bordered); Button("Đồng ý") { talk.answer(true) }.buttonStyle(.borderedProminent).accessibilityIdentifier("agree") }
                 }.padding(14).frame(maxWidth: .infinity).background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.horizontal, 16)
             }
-            Button { if talk.isOn { talk.tapped() } else { begin() } } label: { Orb(phase: talk.phase).frame(width: wide ? 60 : 96, height: wide ? 60 : 96) }.buttonStyle(PressStyle()).accessibilityLabel(status)
-            Text(status).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).accessibilityIdentifier("talk-status")
-            HStack(spacing: 10) {
-                if talk.isOn {
-                    TextField("Hoặc gõ ở đây", text: $typing).focused($typingFocus).padding(11).background(Theme.surface, in: Capsule()).submitLabel(.send)
-                        .onSubmit { talk.say(typing); typing = "" }.accessibilityIdentifier("talk-text")
-                    if talk.speaks { round(talk.muted ? "mic.slash.fill" : "mic.fill", talk.muted ? "Bật mic" : "Tắt mic") { talk.toggleMute() } }
-                    round("xmark", "Kết thúc", .red) { talk.stop() }
-                } else {
-                    Button("Về trang trợ lý") { talk.clear() }.buttonStyle(.bordered).accessibilityIdentifier("talk-home")
-                }
-            }.padding(.horizontal, 16).padding(.bottom, 6)
+            if wide, talk.isOn { field.padding(.horizontal, 16) }
+            }
+            VStack(spacing: 10) {
+                Button { if talk.isOn { talk.tapped() } else { begin() } } label: { Orb(phase: talk.phase).frame(width: wide ? 76 : 96, height: wide ? 76 : 96) }.buttonStyle(PressStyle()).accessibilityLabel(status)
+                Text(status).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center).accessibilityIdentifier("talk-status")
+                HStack(spacing: 10) {
+                    if talk.isOn {
+                        if !wide { field }
+                        if talk.speaks { round(talk.muted ? "mic.slash.fill" : "mic.fill", talk.muted ? "Bật mic" : "Tắt mic") { talk.toggleMute() } }
+                        round("xmark", "Kết thúc", .red) { talk.stop() }
+                    } else {
+                        Button("Về trang trợ lý") { talk.clear() }.buttonStyle(.bordered).accessibilityIdentifier("talk-home")
+                    }
+                }.padding(.horizontal, wide ? 0 : 16).padding(.bottom, wide ? 0 : 6)
+            }.frame(width: wide ? 170 : nil)
         }
         // DeckView bỏ qua vùng bàn phím, nên chỗ này tự nhường chỗ (trừ thanh tab đã nằm dưới).
-        .padding(.bottom, max(0, keyboard - (wide ? 36 : 84)))
+        .padding(.bottom, max(0, keyboard - (wide ? DeckView.edge : 84)))
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
             guard let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
             withAnimation(.easeOut(duration: 0.25)) { keyboard = max(0, UIScreen.main.bounds.height - f.minY) }
         }
+    }
+    private var field: some View {
+        TextField("Hoặc gõ ở đây", text: $typing).focused($typingFocus).padding(11).background(Theme.surface, in: Capsule()).submitLabel(.send)
+            .onSubmit { talk.say(typing); typing = "" }.accessibilityIdentifier("talk-text")
     }
     private var status: String {
         if talk.muted { return "Mic đang tắt" }
@@ -323,30 +335,51 @@ struct ClaudeScreenView: View {
     @State private var lastY: CGFloat?
     @State private var dot: CGPoint?
 
+    @Environment(\.verticalSizeClass) private var height
+    private var wide: Bool { height == .compact }
     private var live: Bool { client.isOnline && phase == .active }
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                Button { dismiss() } label: { Image(systemName: "chevron.down").frame(width: 40, height: 36) }.accessibilityLabel("Đóng").accessibilityIdentifier("claude-close")
-                Text("Claude trên Mac").font(.headline)
-                Spacer()
-                if zoom > 1 { Button("Thu lại") { zoom = 1 }.font(.footnote.bold()) }
-                Toggle(isOn: $fit) { Image(systemName: "rectangle.portrait") }.toggleStyle(.button).accessibilityLabel("Thu cửa sổ Claude về khổ dọc")
-            }.padding(.horizontal, 14).padding(.top, 10)
-            screen.frame(maxWidth: .infinity, maxHeight: .infinity)
-            HStack(spacing: 10) {
-                Button { client.screen(.escape) } label: { Text("Esc").frame(width: 48, height: 40) }.buttonStyle(.bordered)
-                Button { Haptics.press(); speaking = true } label: { Label("Nói hoặc gõ cho Claude", systemImage: "mic.fill").frame(maxWidth: .infinity, minHeight: 40) }
-                    .buttonStyle(.borderedProminent).disabled(!client.isOnline).accessibilityIdentifier("claude-speak")
-            }.padding(.horizontal, 14).padding(.bottom, 10)
+        let split = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+        split {
+            if wide {
+                VStack(spacing: 14) { close; Spacer(); reset }.frame(width: DeckView.rail).padding(.vertical, DeckView.edge)
+            } else {
+                HStack(spacing: 10) { close; Text("Claude trên Mac").font(.headline); Spacer(); reset; shape }.padding(.horizontal, 14).padding(.top, 10)
+            }
+            screen.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, wide ? DeckView.edge : 0)
+            if wide {
+                VStack(spacing: 14) {
+                    escape; Spacer()
+                    Button { Haptics.press(); speaking = true } label: { Image(systemName: "mic.fill").font(.system(size: 20, weight: .semibold)).frame(width: 56, height: 76) }
+                        .buttonStyle(.plain).background(Theme.accent, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).disabled(!client.isOnline).accessibilityLabel("Nói hoặc gõ cho Claude").accessibilityIdentifier("claude-speak")
+                }.frame(width: DeckView.rail).padding(.vertical, DeckView.edge)
+            } else {
+                HStack(spacing: 10) {
+                    escape
+                    Button { Haptics.press(); speaking = true } label: { Label("Nói hoặc gõ cho Claude", systemImage: "mic.fill").frame(maxWidth: .infinity, minHeight: 40) }
+                        .buttonStyle(.borderedProminent).disabled(!client.isOnline).accessibilityIdentifier("claude-speak")
+                }.padding(.horizontal, 14).padding(.bottom, 10)
+            }
         }
+        .ignoresSafeArea(.container, edges: wide ? .bottom : [])
         .background(Color.black.ignoresSafeArea()).preferredColorScheme(.dark).statusBarHidden()
         .sheet(isPresented: $speaking) { DictationView(into: Self.app) }
-        .onChange(of: live, initial: true) { _, on in if on { client.screen(.start(fit: fit)) } }
-        .onChange(of: fit) { client.screen(.start(fit: fit)) }
+        .onChange(of: live, initial: true) { _, on in if on { client.screen(.start(fit: portrait)) } }
+        .onChange(of: portrait) { client.screen(.start(fit: portrait)) }
         .onDisappear { client.screen(.stop) }
     }
+
+    /// Máy ngang thì để cửa sổ Claude theo khổ gốc của nó, vốn đã rộng.
+    private var portrait: Bool { fit && !wide }
+    private var close: some View {
+        Button { dismiss() } label: { Image(systemName: "chevron.down").frame(width: 44, height: 40) }.accessibilityLabel("Đóng").accessibilityIdentifier("claude-close")
+    }
+    @ViewBuilder private var reset: some View { if zoom > 1 { Button("Thu lại") { zoom = 1 }.font(.footnote.bold()) } }
+    private var shape: some View {
+        Toggle(isOn: $fit) { Image(systemName: "rectangle.portrait") }.toggleStyle(.button).accessibilityLabel("Thu cửa sổ Claude về khổ dọc")
+    }
+    private var escape: some View { Button { client.screen(.escape) } label: { Text("Esc").frame(width: wide ? 34 : 48, height: 40) }.buttonStyle(.bordered) }
 
     @ViewBuilder private var screen: some View {
         if !client.isOnline {
@@ -354,7 +387,7 @@ struct ClaudeScreenView: View {
         } else if let why = client.screenProblem {
             VStack(spacing: 14) {
                 ContentUnavailableView("Chưa xem được Claude", systemImage: "rectangle.dashed", description: Text(why)).fixedSize(horizontal: false, vertical: true)
-                Button("Thử lại") { client.screen(.start(fit: fit)) }.buttonStyle(.bordered)
+                Button("Thử lại") { client.screen(.start(fit: portrait)) }.buttonStyle(.bordered)
             }.accessibilityIdentifier("claude-problem")
         } else if let d = client.screenFrame, let img = UIImage(data: d) {
             GeometryReader { g in

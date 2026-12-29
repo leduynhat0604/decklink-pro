@@ -5,6 +5,9 @@
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- Giao diện ngang riêng: lưới dùng hết chiều cao, các tab và nút Nói, Phím tắt, Chụp nằm ở hai bên. Xoay máy không đóng bảng đang mở.
+- Khi có bản mới trên Mac, iPhone và Mac hiện nút Khởi động lại DeckLink Pro.
+- Trợ lý chạy trên Mac không còn chen chữ Trung hay chữ Nga vào câu tiếng Việt.
 - Phím kiểu Stream Deck: logo thật của ứng dụng phủ kín phím, không hiện tên (bật lại trong Cài đặt, mục Giao diện). Lệnh không có biểu tượng rõ nghĩa thì dùng chữ lớn làm hình.
 - Trợ lý nói chuyện rảnh tay bằng tiếng Việt, chen lời được, làm việc trên Mac, mở bằng Siri. Bộ não là Ollama trên Mac hoặc Claude nếu lệnh claude đã đăng nhập.
 - Tab Ứng dụng hiện mọi app cài trên Mac, có tìm kiếm và nhóm hay dùng.

@@ -465,4 +465,36 @@ final class RunnerAndStoreTests: XCTestCase {
         let d = Date(timeIntervalSince1970: 0)
         XCTAssertEqual(MacPerformer.expand("{{isodate}} {{clipboard}}", now: d, clipboard: "{{date}}").suffix(8), "{{date}}")
     }
+
+    func testForeignSlips() {
+        XCTAssertTrue(AssistantBrain.slipped("Chào bạn,有什么"))
+        XCTAssertTrue(AssistantBrain.slipped("Để mình привет"))
+        XCTAssertFalse(AssistantBrain.slipped("Được rồi. [[open_app|計算機"))
+        XCTAssertFalse(AssistantBrain.slipped("Xong nhé, ờ ợ ữ. [[open_app|計算機]]"))
+        XCTAssertTrue(AssistantBrain.wantsForeign("dịch câu này sang tiếng Nhật"))
+        XCTAssertFalse(AssistantBrain.wantsForeign("Xin chao"))
+    }
+    /// Mô hình thật trên Mac này, chỉ chạy khi được yêu cầu.
+    func testRealModelStaysVietnamese() async throws {
+        guard ProcessInfo.processInfo.environment["REAL_MODEL"] != nil else { throw XCTSkip("Đặt REAL_MODEL để chạy") }
+        let brain = await AssistantBrain()
+        for q in ["Xin chao", "Ban khoe khong", "Hom nay minh met qua", "Ke chuyen vui di", "Minh ten la Nam", "Xin chào", "Mở Photoshop đi", "Chup anh gia dinh nen dung ong kinh nao?"] {
+            let t0 = Date()
+            let text: String = await withCheckedContinuation { c in
+                Task { @MainActor in
+                    var out = ""
+                    brain.ask(ChatRequest(id: UUID(), brain: .local, messages: [ChatMessage(.user, q)], context: "Bây giờ là Thứ Tư 00:15")) { e in
+                        switch e {
+                        case .text(let t): out += t
+                        case .call(let k): out += "<\(k.name) \(k.argument)>"
+                        case .done: c.resume(returning: out)
+                        case .failed(let m): c.resume(returning: "LỖI 错 " + m)
+                        }
+                    }
+                }
+            }
+            print("MODEL", String(format: "%.1fs", Date().timeIntervalSince(t0)), q, "=>", text)
+            XCTAssertFalse(text.contains(where: AssistantBrain.isForeign), text)
+        }
+    }
 }

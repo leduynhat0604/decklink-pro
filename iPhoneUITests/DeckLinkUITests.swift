@@ -210,6 +210,57 @@ final class DeckLinkUITests: XCTestCase {
         shot("71-da-khoi-dong-lai")
     }
 
+    /// Mọi tab khi máy ngang, ở cả hai chiều xoay.
+    func testA_Landscape() {
+        app.launch()
+        online()
+        el("profile-PHOTOGRAPHY").tap()
+        for (tag, o) in [("trai", UIDeviceOrientation.landscapeLeft), ("phai", .landscapeRight)] {
+            XCUIDevice.shared.orientation = o
+            sleep(2)
+            let screen = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(screen.width, screen.height)
+            let keys = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'key-'")).allElementsBoundByIndex.map(\.frame)
+            XCTAssertGreaterThanOrEqual(keys.count, 15)
+            for k in keys.prefix(15) {
+                XCTAssertGreaterThan(k.height, 108); XCTAssertGreaterThan(k.width, 118); XCTAssertLessThan(k.width / k.height, 1.11)
+                XCTAssertGreaterThan(k.minX, 47); XCTAssertLessThan(k.maxX, screen.width - 47)
+            }
+            for id in ["tab-deck", "tab-settings", "edit", "input-speak", "input-photo", "status"] { XCTAssertTrue(el(id).isHittable, id) }
+            shot("80-ngang-\(tag)-deck")
+        }
+        el("edit").tap(); sleep(1); shot("81-ngang-sua")
+        el("editkey-Evoto").tap(); wait("button-title"); sleep(1); shot("82-ngang-sua-nut")
+        el("editor-done").tap(); sleep(1); el("edit").tap()
+        for t in ["assistant", "running", "profiles", "favorites", "settings"] { wait("tab-\(t)").tap(); sleep(3); shot("83-ngang-\(t)") }
+        el("tab-running").tap(); wait("app-search").tap(); app.typeText("photo"); sleep(1); shot("84-ngang-tim"); app.typeText("\n")
+        el("tab-assistant").tap()
+        if el("talk").waitForExistence(timeout: 5) {
+            waitUntil("trợ lý sẵn sàng", 25) { self.el("talk").isEnabled }
+            el("talk").tap(); wait("talk-text").tap(); app.typeText("Xin chao\n")
+            waitUntil("trả lời", 60) { self.el("replied").exists }
+            shot("85-ngang-tro-chuyen"); el("talk-text").tap(); sleep(1); shot("86-ngang-ban-phim")
+            app.typeText("\n"); app.buttons["Kết thúc"].tap(); wait("talk-home").tap()
+        }
+        wait("open-claude").tap(); sleep(4); shot("87-ngang-claude"); el("claude-close").tap()
+        wait("tab-deck").tap()
+        wait("input-speak").tap()
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<2 { let ok = board.alerts.buttons.element(boundBy: 1); if ok.waitForExistence(timeout: 3) { ok.tap() } }
+        wait("dictation-text"); sleep(1); shot("88-ngang-noi")
+        el("dictation-text").tap(); el("dictation-text").typeText("Xin chao"); shot("89-ngang-noi-phim")
+        // Xoay máy không được làm mất bảng đang mở và chữ đã gõ.
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue((el("dictation-text").value as? String ?? "").contains("Xin chao"))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1); app.buttons["Huỷ"].tap()
+        wait("input-shortcuts").tap(); sleep(3); shot("90-ngang-phim-tat"); app.buttons["Xong"].tap()
+        wait("input-photo").tap(); wait("photo-sample").tap()
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2); shot("91-doc-tro-lai")
+    }
+
     func test8_Assistant() {
         app.launch()
         online()

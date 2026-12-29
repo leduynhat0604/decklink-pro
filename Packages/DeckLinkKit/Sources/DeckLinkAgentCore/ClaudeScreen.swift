@@ -52,7 +52,8 @@ public final class ClaudeScreen: NSObject {
         let mine = generation
         stopStream()
         guard CGPreflightScreenCaptureAccess() else {
-            CGRequestScreenCaptureAccess()
+            // Bản chạy thử không được bật hộp thoại xin quyền lên màn hình người dùng.
+            if ProcessInfo.processInfo.environment["DECKLINK_HOME"] == nil { CGRequestScreenCaptureAccess() }
             send?(.unavailable("Mac chưa cho DeckLink xem màn hình. Trên Mac, mở Cài đặt hệ thống, Quyền riêng tư và bảo mật, Ghi màn hình, rồi bật DeckLink Pro."))
             return
         }

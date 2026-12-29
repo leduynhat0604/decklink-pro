@@ -111,22 +111,49 @@ public final class AssistantBrain {
             // Mô hình nhỏ gọi công cụ kiểu có sẵn bị lỗi cú pháp với tiếng Việt, nên dùng chung cách viết [[ ]] với Claude.
             msgs.append(m.role == .tool ? ["role": "user", "content": "(Kết quả công cụ) " + m.text] : ["role": m.role.rawValue, "content": m.text + calls])
         }
-        var q = URLRequest(url: ollama.appendingPathComponent("api/chat"))
-        q.httpMethod = "POST"; q.timeoutInterval = 90
-        q.httpBody = try JSONSerialization.data(withJSONObject: ["model": name, "messages": msgs, "stream": true, "keep_alive": "20m",
-                                                                 "options": ["num_ctx": 8192, "temperature": 0.3]] as [String: Any])
-        let (bytes, res) = try await URLSession.shared.bytes(for: q)
-        guard (res as? HTTPURLResponse)?.statusCode == 200 else { throw AgentError("Ollama trả lời lỗi.") }
-        var tags = TagParser()
-        for try await line in bytes.lines {
-            guard let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let m = o["message"] as? [String: Any] else { continue }
-            if let t = m["content"] as? String, !t.isEmpty { for x in tags.add(Self.clean(t)) { await emit(x) } }
+        let strict = !Self.wantsForeign(r.messages.last { $0.role == .user }?.text ?? "")
+        if strict, let k = msgs.lastIndex(where: { $0["role"] == "user" }) { msgs[k]["content"]! += Self.reminder }
+        var tags = TagParser(), said = ""
+        // Mô hình nhỏ đôi khi trượt sang chữ Hán hay chữ Nga giữa câu. Chỉ gửi đi từng câu đã trọn; câu nào trượt thì bỏ cả câu và cho viết lại.
+        for attempt in 0..<5 {
+            var q = URLRequest(url: ollama.appendingPathComponent("api/chat"))
+            q.httpMethod = "POST"; q.timeoutInterval = 90
+            q.httpBody = try JSONSerialization.data(withJSONObject: ["model": name, "messages": said.isEmpty ? msgs : msgs + [["role": "assistant", "content": said]], "stream": true, "keep_alive": "20m",
+                                                                     "options": ["num_ctx": 8192, "temperature": 0.3 + 0.1 * Double(attempt)]] as [String: Any])
+            let (bytes, res) = try await URLSession.shared.bytes(for: q)
+            guard (res as? HTTPURLResponse)?.statusCode == 200 else { throw AgentError("Ollama trả lời lỗi.") }
+            var slipped = false, part = ""
+            for try await line in bytes.lines {
+                guard let o = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let m = o["message"] as? [String: Any],
+                      let t = m["content"] as? String, !t.isEmpty else { continue }
+                part += t
+                if strict, Self.slipped(part) { slipped = true; break }
+                if let e = part.lastIndex(where: { ".!?\n".contains($0) }) {
+                    let whole = String(part[...e])
+                    part = String(part[part.index(after: e)...]); said += whole
+                    for x in tags.add(whole) { await emit(x) }
+                }
+            }
+            if !slipped { said += part; for x in tags.add(part) { await emit(x) }; break }
         }
         for x in tags.finish() { await emit(x) }
+        if said.isEmpty { await emit(.text("Mình chưa nghĩ ra câu trả lời, bạn nói lại giúp mình nhé.")) }
     }
 
-    /// Mô hình nhỏ thỉnh thoảng chen chữ Nga vào câu tiếng Việt.
-    nonisolated static func clean(_ s: String) -> String { String(String.UnicodeScalarView(s.unicodeScalars.filter { !(0x400...0x52F).contains($0.value) })) }
+    nonisolated static let reminder = "\n\n(Trả lời hoàn toàn bằng tiếng Việt có dấu, tuyệt đối không dùng chữ Trung Quốc.)"
+    /// Có chữ nước ngoài trong lời nói. Tham số công cụ thì được, vì tên ứng dụng có thể là chữ Nhật.
+    nonisolated static func slipped(_ s: String) -> Bool {
+        s.replacingOccurrences(of: "\\[\\[[^\\]]*(\\]\\]|$)", with: "", options: .regularExpression).contains(where: isForeign)
+    }
+
+    /// Chữ Nga, Nhật, Hán hay Hàn.
+    nonisolated static func isForeign(_ c: Character) -> Bool {
+        c.unicodeScalars.contains { (0x400...0x52F).contains($0.value) || (0x3000...0x30FF).contains($0.value) || (0x3400...0x9FFF).contains($0.value) || (0xAC00...0xD7AF).contains($0.value) || (0xFF00...0xFFEF).contains($0.value) }
+    }
+    /// Người dùng tự viết chữ nước ngoài hoặc nhờ dịch thì không chặn.
+    nonisolated static func wantsForeign(_ s: String) -> Bool {
+        s.contains(where: isForeign) || s.range(of: "tiếng|tieng|dịch|dich |nhật|kanji|chữ hán|nihon", options: [.regularExpression, .caseInsensitive]) != nil
+    }
 
     // MARK: Claude
 
