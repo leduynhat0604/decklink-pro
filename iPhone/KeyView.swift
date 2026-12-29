@@ -1,0 +1,151 @@
+import DeckLinkKit
+import SwiftUI
+
+/// Mặt nút: màu nền, biểu tượng, tên và trạng thái chạy.
+struct KeyFace: View {
+    let button: DeckButton
+    let size: CGFloat
+    var state: RunState?
+    var dimmed = false
+    @Environment(DeckClient.self) private var client
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.2, style: .continuous) }
+    private var ink: Color { Color.isLight(button.color) && !photo ? .black.opacity(0.85) : .white }
+    private var image: UIImage? { if case .image(let id) = button.icon { return ImageCache.image(id, client) } else { return nil } }
+    private var photo: Bool { image.map { !$0.hasTransparency } ?? false }
+    private var hasTitle: Bool { button.showTitle && !button.title.isEmpty }
+
+    var body: some View {
+        ZStack {
+            shape.fill(Color(hex: button.color))
+            if photo, let image {
+                Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(shape)
+                if hasTitle { LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(shape) }
+            } else {
+                shape.fill(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom))
+            }
+            VStack(spacing: size * 0.06) {
+                if photo { Spacer(minLength: 0) } else { glyph }
+                if hasTitle {
+                    Text(button.title)
+                        .font(.system(size: min(max(size * 0.118, 10), 16), weight: .semibold))
+                        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                }
+            }
+            .foregroundStyle(ink)
+            .padding(size * 0.07)
+            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            overlay
+        }
+        .frame(width: size, height: size)
+        .opacity(dimmed ? 0.45 : 1)
+        .contentShape(shape)
+    }
+
+    @ViewBuilder private var glyph: some View {
+        let g = size * (hasTitle ? 0.3 : 0.42)
+        switch button.icon {
+        case .symbol(let n): Image(systemName: n).font(.system(size: g * 0.86, weight: .medium)).frame(height: g)
+        case .emoji(let e): Text(e).font(.system(size: g)).frame(height: g)
+        case .image:
+            if let image { Image(uiImage: image).resizable().scaledToFit().frame(height: g * 1.35) }
+            else { ProgressView().frame(height: g) }
+        case .none: EmptyView()
+        }
+    }
+
+    @ViewBuilder private var overlay: some View {
+        switch state {
+        case .running(let i, let n):
+            shape.strokeBorder(Theme.accent, lineWidth: 2.5)
+            badge { HStack(spacing: 3) { Image(systemName: "stop.fill"); Text("\(i)/\(n)").monospacedDigit() } }
+        case .waitingApproval:
+            shape.strokeBorder(.orange, lineWidth: 2.5)
+            badge { Text("Duyệt trên Mac") }
+        case .done: shape.strokeBorder(.green, lineWidth: 2.5)
+        case .failed:
+            shape.strokeBorder(.red, lineWidth: 2.5)
+            badge { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow) }
+        case .cancelled: badge { Text("Đã dừng") }
+        case nil:
+            if !button.activeLongPress.isEmpty {
+                Circle().fill(ink.opacity(0.55)).frame(width: 5, height: 5)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(size * 0.1)
+            }
+        }
+    }
+
+    private func badge<V: View>(@ViewBuilder _ v: () -> V) -> some View {
+        v().font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(.black.opacity(0.72), in: Capsule())
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(5)
+    }
+
+    var accessibilityState: String {
+        switch state {
+        case .running: "Đang chạy"
+        case .waitingApproval: "Chờ duyệt trên Mac"
+        case .done: "Xong"
+        case .failed(let m): "Lỗi: \(m)"
+        case .cancelled: "Đã dừng"
+        case nil: ""
+        }
+    }
+}
+
+struct PressStyle: ButtonStyle {
+    var onPress: (Bool) -> Void = { _ in }
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .brightness(c.isPressed ? 0.12 : 0)
+            .scaleEffect(c.isPressed ? 0.93 : 1)
+            .animation(c.isPressed ? .easeOut(duration: 0.04) : .spring(duration: 0.25, bounce: 0.35), value: c.isPressed)
+            .onChange(of: c.isPressed) { _, p in onPress(p) }
+    }
+}
+
+/// Nút ở chế độ sử dụng: chạm, giữ, hoặc giữ phím trên Mac.
+struct LiveKey: View {
+    let button: DeckButton
+    let size: CGFloat
+    let run: (Bool) -> Void // true = giữ lâu
+    @Environment(DeckClient.self) private var client
+    @State private var longTask: Task<Void, Never>?
+    @State private var consumed = false
+
+    private var isLocal: Bool { let a = button.activeActions; return !a.isEmpty && a.allSatisfy(\.action.isNavigation) }
+
+    var body: some View {
+        let face = KeyFace(button: button, size: size, state: client.runs[button.id], dimmed: !client.isOnline && !isLocal)
+        Button {
+            if consumed { consumed = false; return }
+            if button.holdHotkey == nil { run(false) }
+        } label: { face }
+        .buttonStyle(PressStyle { down in down ? began() : ended() })
+        .onDisappear { ended() }
+        .accessibilityLabel(button.title.isEmpty ? "Nút" : button.title)
+        .accessibilityValue(face.accessibilityState)
+        .accessibilityIdentifier("key-\(button.title)")
+        .accessibilityAction(named: "Giữ") { if !button.activeLongPress.isEmpty { run(true) } }
+    }
+
+    private func began() {
+        Haptics.press()
+        consumed = false
+        if button.holdHotkey != nil { client.press(button, gesture: .down) }
+        guard !button.activeLongPress.isEmpty else { return }
+        longTask = Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            consumed = true
+            Haptics.long()
+            run(true)
+        }
+    }
+    private func ended() {
+        longTask?.cancel()
+        longTask = nil
+        if button.holdHotkey != nil, client.isOnline { client.press(button, gesture: .up) }
+    }
+}

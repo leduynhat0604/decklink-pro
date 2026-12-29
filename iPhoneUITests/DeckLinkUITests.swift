@@ -1,0 +1,171 @@
+import XCTest
+
+/// Điều khiển app iPhone thật, nối với Mac Agent thật. Xem Tools/ui-test.sh để biết cách chạy.
+final class DeckLinkUITests: XCTestCase {
+    static let env = ProcessInfo.processInfo.environment
+    var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { shot("loi-" + String(name.split(separator: " ").last!.dropLast())) } }
+
+    func shot(_ name: String) {
+        guard let d = Self.env["SHOTS"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(d)/\(name).png"))
+    }
+    func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+    /// Cuộn danh sách cho tới khi phần tử bấm được.
+    func reveal(_ id: String) -> XCUIElement {
+        for up in [true, true, true, false, false, false, false, false] {
+            if el(id).exists, el(id).isHittable { break }
+            let f = app.windows.firstMatch
+            let a = f.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: up ? 0.6 : 0.4))
+            let b = f.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: up ? 0.35 : 0.65))
+            a.press(forDuration: 0.05, thenDragTo: b)
+        }
+        return wait(id)
+    }
+    @discardableResult func wait(_ id: String, _ t: Double = 6) -> XCUIElement {
+        let e = el(id)
+        XCTAssertTrue(e.waitForExistence(timeout: t), "Không thấy \(id)")
+        return e
+    }
+    func waitUntil(_ what: String, _ t: Double = 8, _ ok: () -> Bool) {
+        let end = Date().addingTimeInterval(t)
+        while !ok() { if Date() > end { return XCTFail("Hết giờ: \(what)") }; usleep(100_000) }
+    }
+    func online() {
+        if !el("status").waitForExistence(timeout: 2), el("manual-ip").exists { pairNow() }; waitUntil("Online", 12) { self.el("status").exists && self.el("status").label == "Online" } }
+    /// Số yêu cầu mà máy chủ thử đã nhận: bằng chứng Mac đã chạy action thật.
+    func hits(_ tag: String) -> Int {
+        let s = (try? String(contentsOfFile: Self.env["HITS"]!, encoding: .utf8)) ?? ""
+        return s.split(separator: "\n").filter { $0 == tag }.count
+    }
+    func type(_ s: String, into e: XCUIElement) {
+        e.tap()
+        if let v = e.value as? String, !v.isEmpty { e.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: v.count)) }
+        e.typeText(s)
+    }
+
+    func pairNow() {
+        wait("manual-ip").tap()
+        type(Self.env["AGENT_HOST"]!, into: wait("ip-host"))
+        type(Self.env["AGENT_PORT"]!, into: el("ip-port"))
+        app.buttons["Tiếp"].tap()
+        wait("pin").typeText((try? String(contentsOfFile: Self.env["PIN_FILE"]!, encoding: .utf8)) ?? "")
+    }
+
+    func test1_PairWithPIN() throws {
+        app.launchArguments = ["-reset"]
+        addUIInterruptionMonitor(withDescription: "Mạng cục bộ") { a in a.buttons.element(boundBy: a.buttons.count - 1).tap(); return true }
+        app.launch()
+        shot("01-ket-noi")
+        wait("manual-ip").tap()
+        type(Self.env["AGENT_HOST"]!, into: wait("ip-host"))
+        type(Self.env["AGENT_PORT"]!, into: el("ip-port"))
+        app.buttons["Tiếp"].tap()
+        let pin = try String(contentsOfFile: Self.env["PIN_FILE"]!, encoding: .utf8)
+        let field = wait("pin")
+        field.typeText(pin == "111111" ? "222222" : "111111")
+        XCTAssertTrue(app.staticTexts["Mã PIN không đúng."].waitForExistence(timeout: 6))
+        shot("02-sai-pin")
+        field.typeText(pin)
+        online()
+        shot("03-chinh")
+    }
+
+    func test2_ProfilesPagesFolders() {
+        app.launch()
+        online()
+        wait("profile-LIGHTROOM").tap()
+        wait("key-Pick")
+        XCTAssertEqual(wait("page-indicator").label, "Trang 1 trên 3")
+        app.swipeLeft()
+        waitUntil("trang 2") { self.el("page-indicator").label == "Trang 2 trên 3" }
+        el("page-next").tap()
+        waitUntil("trang 3") { self.el("page-indicator").label == "Trang 3 trên 3" }
+        app.swipeRight()
+        waitUntil("về trang 2") { self.el("page-indicator").label == "Trang 2 trên 3" }
+        shot("04-develop")
+        el("profile-PHOTOGRAPHY").tap()
+        wait("key-Ứng dụng").tap()
+        wait("key-Evoto")
+        shot("05-thu-muc")
+        el("back").tap()
+        wait("key-Ứng dụng")
+        el("profile-DAVINCI RESOLVE").tap()
+        wait("key-Serial")
+        shot("06-resolve")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        usleep(900_000)
+        XCTAssertTrue(el("key-Serial").isHittable && el("key-Reset node").isHittable)
+        shot("07-ngang")
+        XCUIDevice.shared.orientation = .portrait
+        // Đóng hẳn rồi mở lại: vẫn ở đúng profile.
+        app.terminate()
+        app.launch()
+        wait("key-Serial")
+        online()
+    }
+
+    func addHTTP(_ tag: String) {
+        reveal("add-action").tap()
+        wait("type-Phím tắt")
+        reveal("type-HTTP / Webhook").tap()
+        let url = app.textFields["https://"]
+        XCTAssertTrue(url.waitForExistence(timeout: 5))
+        url.tap()
+        url.typeText("\(Self.env["HIT_URL"]!)/\(tag)")
+        app.navigationBars.buttons.firstMatch.tap()
+    }
+
+    func test3_CreateButtonAndRunMultiAction() {
+        app.launch()
+        online()
+        // CUSTOM nằm ngoài mép phải của thanh profile: cuộn ngang trước.
+        wait("profile-DAVINCI RESOLVE").swipeLeft()
+        usleep(600_000)
+        el("profile-CUSTOM").tap()
+        wait("empty-0").press(forDuration: 0.9)
+        type("Gọi thử", into: wait("button-title"))
+        shot("08-sua-nut")
+        addHTTP("mot")
+        addHTTP("hai")
+        shot("09-multi-action")
+        el("editor-done").tap()
+        let key = wait("key-Gọi thử")
+        usleep(700_000)
+        key.tap()
+        waitUntil("Mac chạy cả chuỗi") { self.hits("mot") == 1 && self.hits("hai") == 1 }
+        shot("10-da-chay")
+        // Kéo thả sang ô khác rồi nhân bản và xoá.
+        el("edit").tap()
+        wait("editkey-Gọi thử").press(forDuration: 0.6, thenDragTo: el("empty-7"), withVelocity: .slow, thenHoldForDuration: 0.4)
+        waitUntil("nút đã rời ô 0") { self.el("empty-0").exists }
+        shot("11-che-do-sua")
+        el("editkey-Gọi thử").tap()
+        wait("button-title")
+        app.swipeUp(); app.swipeUp()
+        if !app.buttons["Nhân bản nút"].isHittable { app.swipeUp() }
+        app.buttons["Nhân bản nút"].tap()
+        waitUntil("có 2 nút") { self.app.descendants(matching: .any).matching(identifier: "editkey-Gọi thử").count >= 2 }
+        el("edit").tap()
+    }
+
+    func test4_PersistsAndSettings() {
+        app.launch()
+        online()
+        wait("key-Gọi thử").tap()
+        waitUntil("chạy sau khi mở lại") { self.hits("hai") >= 2 }
+        el("settings").tap()
+        shot("12-cai-dat")
+        wait("diagnostics").tap()
+        wait("latency")
+        usleep(1_800_000)
+        shot("13-chan-doan")
+    }
+}
