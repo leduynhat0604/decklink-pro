@@ -5,11 +5,11 @@ Yêu cầu: macOS 14+, iOS 17+, hai máy cùng mạng Wi-Fi, Xcode để cài l�
 ## 1. Mac
 
 ```bash
-xcodebuild -scheme DeckLinkMac -configuration Release -derivedDataPath build/rel build
+xcodebuild -scheme DeckLinkMac -configuration Release -derivedDataPath build.noindex/rel build
 ```
 
 ```bash
-ditto "build/rel/Build/Products/Release/DeckLink Pro.app" "/Applications/DeckLink Pro.app"
+ditto "build.noindex/rel/Build/Products/Release/DeckLink Pro.app" "/Applications/DeckLink Pro.app"
 ```
 
 Mở DeckLink Pro từ Applications, rồi làm ba việc:

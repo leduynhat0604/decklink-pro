@@ -3,8 +3,8 @@
 # Cách dùng: Tools/ui-test.sh <UDID trình giả lập> [bài kiểm tra…]
 set -e
 cd "${0:A:h}/.."
-W=${WORK:-build/ui}; mkdir -p $W/shots; W=${W:A}; UDID=$1; PORT=47811; HP=47812
-APP="build/dd/Build/Products/Debug/DeckLink Pro.app"
+W=${WORK:-build.noindex/ui}; mkdir -p $W/shots; W=${W:A}; UDID=$1; PORT=47811; HP=47812
+APP="build.noindex/dd/Build/Products/Debug/DeckLink Pro.app"
 if lsof -nP -iTCP:$PORT -iTCP:$HP -sTCP:LISTEN; then echo "Cổng thử đang bận"; exit 1; fi
 rm -rf $W/home $W/hits $W/pin; touch $W/hits
 python3 - $HP $W/hits <<'PY' &
@@ -23,5 +23,5 @@ trap 'kill $HTTP $AGENT 2>/dev/null' EXIT
 sleep 2
 TEST_RUNNER_AGENT_HOST=127.0.0.1 TEST_RUNNER_AGENT_PORT=$PORT TEST_RUNNER_PIN_FILE=$W/pin TEST_RUNNER_HITS=$W/hits \
 TEST_RUNNER_HIT_URL=http://127.0.0.1:$HP TEST_RUNNER_SHOTS=$W/shots \
-xcodebuild test -scheme DeckLink -derivedDataPath build/dd -destination "id=$UDID" ${(@)${(@)argv[2,-1]}/#/-only-testing:DeckLinkUITests/DeckLinkUITests/} >$W/test.log 2>&1 || true
+xcodebuild test -scheme DeckLink -derivedDataPath build.noindex/dd -destination "id=$UDID" ${(@)${(@)argv[2,-1]}/#/-only-testing:DeckLinkUITests/DeckLinkUITests/} >$W/test.log 2>&1 || true
 grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" $W/test.log | sort -u | cut -c1-300

@@ -16,7 +16,6 @@ final class AgentModel: AgentHost {
     private(set) var frontApp: String?
     private(set) var approved: [String: String] // dấu vân tay -> nội dung rút gọn
     var scriptsAllowed: Bool { didSet { UserDefaults.standard.set(scriptsAllowed, forKey: "scriptsAllowed"); server?.broadcastStatus() } }
-    var showWindow: (() -> Void)?
 
     @ObservationIgnored private let recorder = HotkeyRecorder()
     @ObservationIgnored private var poll: Task<Void, Never>?
