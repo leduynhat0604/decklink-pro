@@ -194,6 +194,22 @@ final class DeckLinkUITests: XCTestCase {
         shot("53-chup")
     }
 
+    /// Chép bản mới đè lên app Mac đang chạy, bấm Khởi động lại trên iPhone, rồi iPhone tự nối lại.
+    func test9_RestartAgentForUpdate() {
+        app.launch()
+        online()
+        XCTAssertFalse(el("restart-agent").exists)
+        try? Data().write(to: URL(fileURLWithPath: ProcessInfo.processInfo.environment["SWAP"]!))
+        let b = el("restart-agent")
+        XCTAssertTrue(b.waitForExistence(timeout: 20))
+        shot("70-ban-moi")
+        b.tap()
+        waitUntil("nối lại với bản mới", 30) { !b.exists && self.el("input-speak").exists }
+        sleep(4)
+        XCTAssertFalse(b.exists)
+        shot("71-da-khoi-dong-lai")
+    }
+
     func test8_Assistant() {
         app.launch()
         online()

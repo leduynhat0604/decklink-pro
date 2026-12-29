@@ -26,6 +26,7 @@ public protocol AgentHost: AnyObject {
     func listShortcuts() async -> [String]
     func recordHotkey() async -> Hotkey?
     func stopRecording()
+    func restartForUpdate()
 }
 
 /// Máy chủ WebSocket. Không lệnh nào được đọc trước khi thiết bị chứng minh nó giữ khoá ghép đôi.
@@ -300,6 +301,7 @@ public final class AgentServer {
         case .pressMenu(let i, let app, let at):
             guard abs(Date().timeIntervalSince1970 - at) <= DeckLinkInfo.pressLifetime else { return s.send(.menuPressed(i.id, problem: "Lệnh đến quá muộn nên đã bỏ qua.")) }
             Task { s.send(.menuPressed(i.id, problem: await menus.press(i, in: app))) }
+        case .restartAgent: host?.restartForUpdate()
         case .brains: Task { s.send(.brains(await brain.status())) }
         case .chat(let r):
             s.chats.insert(r.id)

@@ -18,6 +18,8 @@ final class AgentModel: AgentHost {
     var scriptsAllowed: Bool { didSet { UserDefaults.standard.set(scriptsAllowed, forKey: "scriptsAllowed"); server?.broadcastStatus() } }
 
     @ObservationIgnored private let recorder = HotkeyRecorder()
+    private(set) var updateReady = false
+    @ObservationIgnored private let updater = Updater()
     @ObservationIgnored private var poll: Task<Void, Never>?
 
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
@@ -68,8 +70,16 @@ final class AgentModel: AgentHost {
                     self.server?.note(now ? "Đã có quyền Accessibility" : "Mất quyền Accessibility", error: !now)
                     self.server?.broadcastStatus()
                 }
+                let fresh = self.updater.ready()
+                if fresh != self.updateReady { self.updateReady = fresh; self.server?.broadcastStatus() }
             }
         }
+    }
+
+    func restartForUpdate() {
+        guard updateReady else { return }
+        server?.note("Khởi động lại sang bản mới")
+        do { try updater.restart() } catch { server?.note("Không khởi động lại được: \(error.localizedDescription)", error: true) }
     }
 
     var isOnline: Bool { !(server?.online.isEmpty ?? true) }
@@ -153,7 +163,7 @@ final class AgentModel: AgentHost {
 
     // MARK: AgentHost
 
-    var status: MacStatus { MacStatus(accessibility: accessibility, scriptsAllowed: scriptsAllowed, frontApp: frontApp, canPasteImage: true) }
+    var status: MacStatus { MacStatus(accessibility: accessibility, scriptsAllowed: scriptsAllowed, frontApp: frontApp, canPasteImage: true, updateReady: updateReady) }
     func listApps() async -> [AppInfo] { AppCatalog.list() }
     func appIcon(path: String) async -> Data? { AppCatalog.icon(path: path) }
     func listShortcuts() async -> [String] { await ShortcutList.names() }

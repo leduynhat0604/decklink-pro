@@ -740,6 +740,8 @@ public final class DeckClient {
         guard !w.isEmpty else { return nil }
         return apps.filter { let id = $0.bundleID.lowercased(); return id == w || id.hasPrefix(w + ".") }.max { ($0.lastUsed ?? 0) < ($1.lastUsed ?? 0) }
     }
+    /// Chỉ khởi động lại ứng dụng DeckLink Pro sang bản mới, không đụng tới Mac.
+    public func restartAgent() { send(.restartAgent) }
     public func requestBrains() { send(.brains) }
     public func chat(_ r: ChatRequest) -> Bool { guard isOnline else { return false }; send(.chat(r)); return true }
     public func stopChat(_ id: UUID) { send(.chatStop(id)) }

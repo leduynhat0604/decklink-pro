@@ -152,8 +152,10 @@ public struct MacStatus: Codable, Equatable, Sendable {
     public var frontApp: String?
     /// nil khi Mac dùng bản cũ chưa nhận được ảnh.
     public var canPasteImage: Bool?
-    public init(accessibility: Bool = false, scriptsAllowed: Bool = false, frontApp: String? = nil, canPasteImage: Bool? = nil) {
-        self.accessibility = accessibility; self.scriptsAllowed = scriptsAllowed; self.frontApp = frontApp; self.canPasteImage = canPasteImage
+    /// Bản mới đã nằm sẵn trên Mac, chỉ cần khởi động lại DeckLink Pro.
+    public var updateReady: Bool?
+    public init(accessibility: Bool = false, scriptsAllowed: Bool = false, frontApp: String? = nil, canPasteImage: Bool? = nil, updateReady: Bool? = nil) {
+        self.accessibility = accessibility; self.scriptsAllowed = scriptsAllowed; self.frontApp = frontApp; self.canPasteImage = canPasteImage; self.updateReady = updateReady
     }
 }
 
@@ -206,6 +208,7 @@ public enum ClientMessage: Codable, Sendable {
     /// Dán ảnh vào ứng dụng đang ở phía trước.
     case pasteImage(id: UUID, data: Data, issuedAt: Double)
     case macInfo
+    case restartAgent
     case brains
     case chat(ChatRequest)
     case chatStop(UUID)

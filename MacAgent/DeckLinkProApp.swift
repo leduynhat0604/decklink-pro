@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.eventID == kAEOpenApplication
             && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        if !testing, !atLogin { open() }
+        if !testing, !atLogin, !CommandLine.arguments.contains("-quiet") { open() }
     }
 
     /// Bấm vào app khi nó đang chạy ngầm.

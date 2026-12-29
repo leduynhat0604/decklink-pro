@@ -11,7 +11,9 @@ struct InputBar: View {
     @State private var shortcuts = false
 
     var body: some View {
-        if case .offline(let why) = client.state, !compact { offline(why) } else { buttons }
+        if case .offline(let why) = client.state, !compact { offline(why) } else {
+            VStack(spacing: 6) { if !compact, client.isOnline, client.macStatus.updateReady == true { update }; buttons }
+        }
     }
 
     /// Mất kết nối thì hai nút này vô dụng, nên chỗ này nói lý do và cho thử lại.
@@ -23,6 +25,15 @@ struct InputBar: View {
         }
         .padding(.horizontal, 14).frame(minHeight: 52).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .padding(.horizontal, 14).accessibilityIdentifier("offline-reason")
+    }
+
+    private var update: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.down.circle.fill").foregroundStyle(.green)
+            Text("DeckLink Pro trên Mac có bản mới").font(.system(size: 12.5)).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Khởi động lại") { client.restartAgent() }.font(.system(size: 13, weight: .semibold)).buttonStyle(.bordered).accessibilityIdentifier("restart-agent")
+        }
+        .padding(.horizontal, 14).frame(minHeight: 44).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, 14)
     }
 
     private var buttons: some View {

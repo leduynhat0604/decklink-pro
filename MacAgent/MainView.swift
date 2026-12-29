@@ -63,6 +63,9 @@ private struct OverviewPane: View {
 
     var body: some View {
         Form {
+            if model.updateReady {
+                Section { HStack { Label("Đã có bản mới", systemImage: "arrow.down.circle.fill"); Spacer(); Button("Khởi động lại DeckLink Pro") { model.restartForUpdate() }.buttonStyle(.borderedProminent) } }
+            }
             Section("Trạng thái") {
                 StatusRow(ok: listening.1, title: "Máy chủ", detail: listening.0)
                 StatusRow(ok: model.isOnline, title: "iPhone", detail: model.isOnline ? "Đang kết nối" : "Chưa có thiết bị nào kết nối")
