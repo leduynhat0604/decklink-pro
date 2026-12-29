@@ -74,7 +74,7 @@ final class ModelTests: XCTestCase {
 
     func testSamplesAreValid() {
         let all = SampleProfiles.all()
-        XCTAssertEqual(all.map(\.name), ["PHOTOGRAPHY", "LIGHTROOM", "PHOTOSHOP", "DAVINCI RESOLVE", "VIDEO EDITING", "SYSTEM CONTROL", "DAILY WORK", "CUSTOM"])
+        XCTAssertEqual(all.map(\.name), ["PHOTOGRAPHY", "TAB", "LIGHTROOM", "PHOTOSHOP", "DAVINCI RESOLVE", "VIDEO EDITING", "SYSTEM CONTROL", "DAILY WORK", "CUSTOM"])
         for p in all {
             for page in p.allPages {
                 XCTAssertLessThanOrEqual(page.buttons.count, 15, "\(p.name)/\(page.name)")

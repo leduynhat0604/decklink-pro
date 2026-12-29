@@ -357,8 +357,8 @@ final class RunnerAndStoreTests: XCTestCase {
         XCTAssertThrowsError(try s.importArchive(Data("{}".utf8)))
         let list = s.backups()
         XCTAssertFalse(list.isEmpty)
-        try s.restoreBackup(list.first { $0.profiles == 8 }!.id)
-        XCTAssertEqual(s.config.profiles.count, 8)
+        try s.restoreBackup(list.first { $0.profiles == 9 }!.id)
+        XCTAssertEqual(s.config.profiles.count, 9)
         XCTAssertThrowsError(try s.restoreBackup("../config.json"))
         XCTAssertNil(s.asset("../config.json"))
     }

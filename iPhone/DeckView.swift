@@ -68,6 +68,7 @@ struct DeckView: View {
             client.onRunFinished = { Haptics.result($0) }
             client.onFrontApp = { switchTo(app: $0) }
         }
+        .onChange(of: client.isOnline, initial: true) { _, on in if on { addTabsProfileOnce() } }
     }
 
     @ViewBuilder private func deck(wide: Bool) -> some View {
@@ -377,6 +378,19 @@ struct DeckView: View {
     }
 
     // MARK: Hành vi
+
+    /// Cấu hình có từ trước chưa có profile TAB: thêm đúng một lần. Người dùng xoá đi thì không tự thêm lại.
+    private func addTabsProfileOnce() {
+        let d = UserDefaults.standard, key = "addedTabsProfile"
+        guard !d.bool(forKey: key), !client.config.profiles.isEmpty else { return }
+        d.set(true, forKey: key)
+        guard !client.config.profiles.contains(where: { $0.name == "TAB" }) else { return }
+        var ids = client.config.profiles.map(\.id)
+        let p = SampleProfiles.tabs()
+        client.update(p)
+        ids.insert(p.id, at: min(1, ids.count))
+        client.reorderProfiles(ids)
+    }
 
     private func select(_ id: UUID) {
         guard client.view.profileID != id || container != .root else { return }

@@ -24,7 +24,7 @@ public enum SampleProfiles {
     }
 
     public static func all() -> [Profile] {
-        [photography(), lightroom(), photoshop(), resolve(), videoEditing(), system(), daily(), custom()]
+        [photography(), tabs(), lightroom(), photoshop(), resolve(), videoEditing(), system(), daily(), custom()]
     }
 
     static func photography() -> Profile {
@@ -184,6 +184,23 @@ public enum SampleProfiles {
             b("Cài đặt", "gearshape.fill", C.neutral, .system(.systemSettings)),
             b("Khoá máy", "lock.fill", C.amber, .system(.lockScreen)), b("Ngủ", "moon.fill", C.amber, .system(.sleep)),
             b("Dọn thùng rác", "trash.fill", C.red, .system(.emptyTrash)),
+        ])])
+    }
+
+    /// Chuyển tab trong ứng dụng đang ở phía trước (trình duyệt, Finder, Photoshop...) nên không gắn với ứng dụng nào.
+    public static func tabs() -> Profile {
+        Profile(name: "TAB", symbol: "rectangle.on.rectangle", accent: "#2FD3FF", pages: [page("Chuyển tab", [
+            k("Tab trước", "arrow.left.square.fill", C.blue, "tab", [.control, .shift]),
+            k("Tab sau", "arrow.right.square.fill", C.blue, "tab", .control),
+            k("Tab mới", "plus.square.fill", C.green, "t", .command),
+            k("Tab 1", "1.square.fill", C.teal, "1", .command), k("Tab 2", "2.square.fill", C.teal, "2", .command), k("Tab 3", "3.square.fill", C.teal, "3", .command),
+            k("Tab 4", "4.square.fill", C.teal, "4", .command), k("Tab 5", "5.square.fill", C.teal, "5", .command), k("Tab 6", "6.square.fill", C.teal, "6", .command),
+            k("Tab cuối", "arrow.right.to.line", C.teal, "9", .command),
+            k("Đóng tab", "xmark.square.fill", C.red, "w", .command),
+            k("Mở lại tab", "arrow.uturn.backward.square.fill", C.amber, "t", [.command, .shift]),
+            k("Đổi cửa sổ", "macwindow.on.rectangle", C.purple, "`", .command),
+            k("Đổi app", "square.on.square", C.purple, "tab", .command),
+            k("Tải lại", "arrow.clockwise", C.neutral, "r", .command),
         ])])
     }
 

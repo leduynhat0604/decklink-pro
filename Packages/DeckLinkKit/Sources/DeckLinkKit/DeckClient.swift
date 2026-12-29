@@ -100,7 +100,11 @@ public final class DeckClient {
         if let d = try? Data(contentsOf: directory.appendingPathComponent("mac.json")),
            let m = try? Wire.decode(PairedMac.self, d), secrets.read("key-" + m.serverID) != nil {
             mac = m
+            if let h = m.host, !m.manual, !WebSocketPeer.isReusable(h) { mac?.host = nil } // địa chỉ cáp do bản cũ lưu
             state = .offline("Chưa kết nối")
+        }
+        if let old = try? String(contentsOf: directory.appendingPathComponent("events.log"), encoding: .utf8) {
+            events = old.split(separator: "\n").suffix(120).map(String.init) + ["--- mở app ---"]
         }
         if let d = try? Data(contentsOf: directory.appendingPathComponent("view.json")),
            let v = try? Wire.decode(ViewState.self, d) { view = v }
@@ -117,7 +121,9 @@ public final class DeckClient {
         let m = NWPathMonitor()
         m.pathUpdateHandler = { [weak self] path in
             MainActor.assumeIsolated {
-                guard let self, self.active, path.status == .satisfied, self.peer == nil else { return }
+                guard let self, self.active else { return }
+                self.log("Mạng: \(path.status) qua \(path.availableInterfaces.map(\.name).joined(separator: ","))")
+                guard path.status == .satisfied, self.peer == nil else { return }
                 self.attempt = 0
                 self.connectNow()
             }
@@ -143,7 +149,7 @@ public final class DeckClient {
         b.stateUpdateHandler = { [weak self] s in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                if case .waiting = s { self.browserDenied = true }
+                if case .waiting(let e) = s { self.browserDenied = true; self.log("Chưa tìm được Mac: \(WebSocketPeer.describe(e))") }
                 if case .ready = s { self.browserDenied = false }
                 if case .failed(let e) = s {
                     self.log("Tìm Mac lỗi: \(WebSocketPeer.describe(e))")
@@ -156,6 +162,7 @@ public final class DeckClient {
         b.browseResultsChangedHandler = { [weak self] results, _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                self.log("Bonjour: " + results.map { "\($0.endpoint) [\($0.interfaces.map(\.name).joined(separator: ","))]" }.joined(separator: "; "))
                 self.discovered = results.compactMap { r in
                     guard case .service(let name, _, _, _) = r.endpoint else { return nil }
                     var id = name
@@ -163,6 +170,7 @@ public final class DeckClient {
                     return DiscoveredMac(id: id, name: name, endpoint: r.endpoint)
                 }.sorted { $0.name < $1.name }
                 if self.active, self.peer == nil, self.discovered.contains(where: { $0.id == self.mac?.serverID }) {
+                    self.attempt = 0 // vừa thấy Mac: thử lại từ đường ưu tiên (Wi-Fi)
                     self.connectNow()
                 }
             }
@@ -176,6 +184,7 @@ public final class DeckClient {
         f.dateFormat = "HH:mm:ss"
         events.append("\(f.string(from: Date()))  \(s)")
         if events.count > 200 { events.removeFirst(events.count - 200) }
+        try? Data(events.joined(separator: "\n").utf8).write(to: directory.appendingPathComponent("events.log"))
     }
 
     // MARK: Kết nối
@@ -214,6 +223,7 @@ public final class DeckClient {
         let route = list[attempt % list.count]
         if !isOnline, attempt == 0 { state = .connecting }
 
+        log("Thử \(route.endpoint)\(route.wifiOnly ? " (Wi-Fi)" : "")")
         let p = WebSocketPeer(to: route.endpoint, wifiOnly: route.wifiOnly)
         peer = p
         let eph = Curve25519.KeyAgreement.PrivateKey(), nonce = Data.random(16)
@@ -270,7 +280,7 @@ public final class DeckClient {
         runOwner = [:]
         runs = runs.filter { $0.value.isFinal }
         if recording { recording = false; onRecorded?(nil); onRecorded = nil }
-        if isOnline { log("Mất kết nối: \(reason)") }
+        log("\(isOnline ? "Mất kết nối" : "Không nối được"): \(reason)")
         if case .rejected = state { return }
         guard mac != nil else { state = .unpaired; return }
         state = .offline(reason)
@@ -410,6 +420,7 @@ public final class DeckClient {
             clockOffset = w.serverTime - Date().timeIntervalSince1970
             bestRTT = .infinity
             macStatus = w.status
+            log("Quyền Accessibility trên Mac: \(w.status.accessibility ? "đã có" : "chưa có")")
             agentVersion = w.agentVersion
             let fresh = config.profiles.isEmpty
             replica.merge(w.config)
@@ -424,7 +435,7 @@ public final class DeckClient {
                 mac = m
                 persistMac()
             }
-            log("Đã kết nối \(w.serverName) (\(mac?.host ?? "?"):\(mac?.port ?? 0))")
+            log("Đã kết nối \(w.serverName) (\(peer?.remoteAddress?.host ?? "?"))")
             persistSoon()
             startHeartbeat()
             fetchMissingAssets()
@@ -457,6 +468,7 @@ public final class DeckClient {
         case .navigate(let n): onNavigate?(n)
         case .status(let s):
             let front = s.frontApp != macStatus.frontApp ? s.frontApp : nil
+            if s.accessibility != macStatus.accessibility { log("Quyền Accessibility trên Mac: \(s.accessibility ? "đã có" : "chưa có")") }
             macStatus = s
             if let front { onFrontApp?(front) }
         case .asset(let id, let d):

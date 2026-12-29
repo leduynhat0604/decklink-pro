@@ -24,12 +24,12 @@ Các bộ lõi dùng bộ thực thi giả, tức là ghi lại lệnh chứ kh�
 |---|---|---|---|
 | 1 | Build Mac Agent | ĐẠT | Debug và Release |
 | 2 | Khởi chạy Mac Agent | ĐẠT | Chạy từ Applications, khoảng 71 MB RAM, 0% CPU lúc nghỉ |
-| 3 | Kết nối cùng Wi-Fi | CHƯA | iPhone thật đã nối được, nhưng đang đi qua cáp USB; đường Wi-Fi chưa thông. Mac đã nhận kết nối ở địa chỉ LAN |
+| 3 | Kết nối cùng Wi-Fi | ĐẠT | iPhone 13 Pro thật, không cáp: mở app 6 lần đều nối qua Wi-Fi trong khoảng 1 giây |
 | 4 | Ghép đôi | ĐẠT | iPhone 13 Pro thật (iOS 18.5) đã ghép; sai PIN kiểm trên giả lập |
 | 5 | Nhấn nút trên iPhone | MỘT PHẦN | Đạt trên giả lập |
 | 6 | Mac thực hiện đúng lệnh | MỘT PHẦN | Mới xác nhận thật với HTTP |
-| 7 | Phím tắt | CHƯA | Cần quyền Accessibility |
-| 8 | Gõ chữ Việt, Nhật, Anh | CHƯA | Cần quyền Accessibility |
+| 7 | Phím tắt | CHƯA | Đã có quyền, chờ bấm thử trên iPhone |
+| 8 | Gõ chữ Việt, Nhật, Anh | CHƯA | Đã có quyền, chờ thử |
 | 9 | Mở ứng dụng | CHƯA | |
 | 10 | Nhiều action | MỘT PHẦN | Hai HTTP thật trên giả lập; thứ tự kiểm ở bài tích hợp |
 | 11 | Chuyển profile | MỘT PHẦN | Đạt trên giả lập |
@@ -37,9 +37,9 @@ Các bộ lõi dùng bộ thực thi giả, tức là ghi lại lệnh chứ kh�
 | 13 | Tự lưu cấu hình | MỘT PHẦN | Đạt trên giả lập và bài tích hợp |
 | 14 | Mất mạng, nối lại | MỘT PHẦN | Chỉ bài tích hợp, lệnh cũ không bị chạy lại |
 | 15 | Đóng, mở lại app | MỘT PHẦN | Đạt trên giả lập |
-| 16 | Bảo mật, quyền Accessibility | MỘT PHẦN | Bảo mật đạt ở bài tích hợp; app báo đúng khi thiếu quyền, chưa thử lúc có quyền |
+| 16 | Bảo mật, quyền Accessibility | MỘT PHẦN | Bảo mật đạt ở bài tích hợp; đã có quyền trên Mac, app báo đúng cả hai trạng thái |
 
-**Kết luận:** chưa đủ điều kiện nghiệm thu, vì chưa điều khiển Mac từ iPhone thật.
+**Kết luận:** chưa đủ điều kiện nghiệm thu, vì chưa xác nhận lệnh điều khiển Mac từ iPhone thật.
 
 Photoshop và DaVinci Resolve chưa thử phím trong ứng dụng. Lightroom Classic chưa cài trên máy nên không thử được. Màn hình sao lưu, xuất và nhập chưa được bấm thử, phần lõi đã đạt.
 

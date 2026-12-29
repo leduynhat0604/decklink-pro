@@ -64,6 +64,10 @@ public final class WebSocketPeer {
                 }
             }
         }
+        // Rút cáp hoặc mất Wi-Fi: báo đứt ngay để nối lại bằng đường khác, không đợi hết giờ.
+        connection.viabilityUpdateHandler = { [weak self] viable in
+            MainActor.assumeIsolated { if !viable { self?.finish("Mất đường mạng") } }
+        }
         connection.start(queue: .main)
     }
 

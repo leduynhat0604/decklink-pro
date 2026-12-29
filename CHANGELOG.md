@@ -5,6 +5,8 @@
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- Profile TAB: chuyển, mở, đóng tab ngay trên deck.
+- Rút cáp hoặc mất mạng thì nối lại ngay bằng đường khác; nhật ký chẩn đoán được giữ qua các lần mở app.
 - iPhone ưu tiên Wi-Fi khi đang cắm cáp, không lưu địa chỉ mạng USB.
 - App Mac mở cửa sổ khi bấm vào, không chạy hai bản cùng lúc.
 
