@@ -181,6 +181,8 @@ public enum ClientMessage: Codable, Sendable {
     case restoreBackup(String)
     /// Dán ảnh vào ứng dụng đang ở phía trước.
     case pasteImage(id: UUID, data: Data, issuedAt: Double)
+    case macInfo
+    case screen(ScreenCommand)
     case ping(Double)
 }
 
@@ -198,6 +200,8 @@ public enum ServerMessage: Codable, Sendable {
     case recorded(Hotkey?)
     case backups([BackupInfo])
     case notice(String)
+    case macInfo(MacInfo)
+    case screen(ScreenUpdate)
     case pong(Double, serverTime: Double)
 }
 

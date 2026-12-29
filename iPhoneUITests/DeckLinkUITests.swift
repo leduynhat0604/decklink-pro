@@ -193,6 +193,22 @@ final class DeckLinkUITests: XCTestCase {
         shot("53-chup")
     }
 
+    func test8_Assistant() {
+        app.launch()
+        online()
+        wait("tab-assistant").tap()
+        waitUntil("số liệu Mac") { self.app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Nhiệt độ chip'")).count > 0 || self.app.otherElements.containing(NSPredicate(format: "label CONTAINS 'Nhiệt độ chip'")).count > 0 }
+        shot("60-tro-ly")
+        let allow = el("weather-allow")
+        if allow.exists {
+            allow.tap()
+            let ok = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.element(boundBy: 1)
+            if ok.waitForExistence(timeout: 5) { ok.tap() }
+        }
+        _ = el("assistant-weather").waitForExistence(timeout: 15)
+        shot("61-thoi-tiet")
+    }
+
     /// Chuyển sang Finder thật trên Mac rồi trở lại ứng dụng ban đầu. Trạng thái chọn là do Mac báo về.
     func test6_RunningApps() {
         app.launch()

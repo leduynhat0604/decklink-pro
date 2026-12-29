@@ -47,6 +47,9 @@ public final class DeckClient {
     public private(set) var shortcuts: [String] = []
     public private(set) var backups: [BackupInfo] = []
     public private(set) var recording = false
+    public private(set) var macInfo: MacInfo?
+    public private(set) var screenFrame: Data?
+    public private(set) var screenProblem: String?
     public private(set) var assetsRevision = 0
     public private(set) var browserDenied = false
     /// Đường đang dùng, và kết quả lần thử gần nhất của từng đường.
@@ -610,6 +613,12 @@ public final class DeckClient {
             onRecorded?(h)
             onRecorded = nil
         case .backups(let b): backups = b
+        case .macInfo(let i): macInfo = i
+        case .screen(let u):
+            switch u {
+            case .frame(let d): screenFrame = d; screenProblem = nil; send(.screen(.received))
+            case .unavailable(let why): screenFrame = nil; screenProblem = why
+            }
         case .notice(let s): toast = s; log(s)
         case .pong(let t, let serverTime):
             let now = Date().timeIntervalSince1970, rtt = now - t
@@ -664,10 +673,10 @@ public final class DeckClient {
 
     /// Gõ chữ vào ứng dụng đang ở phía trước. Chữ nhiều dòng thì dán, vì gõ phím Return giữa chừng sẽ gửi tin nhắn dở.
     @discardableResult
-    public func typeText(_ text: String, pressReturn: Bool) -> Bool {
+    public func typeText(_ text: String, pressReturn: Bool, into app: String? = nil) -> Bool {
         guard let p = anyProfile else { return false }
         let a = TextAction(text, method: text.contains("\n") ? .paste : .type, pressReturn: pressReturn)
-        return test(DeckButton(title: "Nói", actions: [ActionStep(.text(a))]), profileID: p, confirmed: false)
+        return test(DeckButton(title: "Nói", actions: (app.map { [ActionStep(.app(AppAction(.open, bundleID: $0, name: "Claude"))), ActionStep(.wait(250))] } ?? []) + [ActionStep(.text(a))]), profileID: p, confirmed: false)
     }
 
     @discardableResult
@@ -697,6 +706,11 @@ public final class DeckClient {
         return test(DeckButton(title: a.name, actions: [step]), profileID: p, confirmed: false)
     }
     public func requestIcon(_ path: String) { if appIcons[path] == nil { send(.appIcon(path: path)) } }
+    public func requestMacInfo() { send(.macInfo) }
+    public func screen(_ c: ScreenCommand) {
+        if c == .stop { screenFrame = nil; screenProblem = nil }
+        send(.screen(c))
+    }
     public func requestShortcuts() { send(.listShortcuts) }
     public func requestBackups() { send(.listBackups) }
     public func makeBackup() { send(.makeBackup) }

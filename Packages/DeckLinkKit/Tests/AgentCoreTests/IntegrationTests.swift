@@ -124,6 +124,22 @@ final class IntegrationTests: XCTestCase {
         XCTAssertEqual(c.route, .address)
     }
 
+    func testReadsUsageWrittenByClaudeAndCodex() async throws {
+        let home = dir.appendingPathComponent("home"), fm = FileManager.default
+        let a = home.appendingPathComponent("Library/Application Support/Claude"), b = home.appendingPathComponent(".codex/sessions/2026/12/29")
+        try fm.createDirectory(at: a, withIntermediateDirectories: true); try fm.createDirectory(at: b, withIntermediateDirectories: true)
+        try Data(#"{"version":2,"samples":[{"t":1000,"u":{"fh":1,"sd":2}},{"t":5000000,"u":{"fh":16,"sd":12}}]}"#.utf8).write(to: a.appendingPathComponent("plan-usage-history.json"))
+        try Data((#"{"payload":{"rate_limits":{"primary":{"used_percent":22.0,"window_minutes":43200,"resets_at":1800674878},"secondary":null}}}"# + "\n" + #"{"payload":{"rate_limits":{"primary":null}}}"#).utf8).write(to: b.appendingPathComponent("x.jsonl"))
+        let i = await MacInfoReader(home: home).read()
+        XCTAssertEqual(i.usage.map(\.id), ["Claude-300", "Claude-10080", "Codex-43200"])
+        XCTAssertEqual(i.usage.map(\.usedPercent), [16, 12, 22])
+        XCTAssertEqual(i.usage[0].measuredAt, 5000)
+        XCTAssertTrue(i.usage[0].isExpired(now: 5000 + 18000)); XCTAssertFalse(i.usage[2].isExpired(now: 1800674877))
+        let c = try await paired()
+        c.requestMacInfo()
+        try await until("có số liệu Mac") { (c.macInfo?.memoryPercent ?? 0) > 1 }
+    }
+
     func testSaysWhenMacAppIsClosed() async throws {
         let c = try await paired(), p = port
         server.stop()

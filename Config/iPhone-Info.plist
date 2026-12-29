@@ -10,6 +10,8 @@
 	<string>Nút Chụp dùng camera để dán ảnh vào Mac của bạn.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>DeckLink cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Dùng vị trí gần đúng để hiện thời tiết nơi bạn đang ở.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Nút Nói dùng mic để chuyển lời bạn nói thành chữ trên Mac.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

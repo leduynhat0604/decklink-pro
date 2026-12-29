@@ -5,6 +5,7 @@
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- Tab Trợ lý: giờ, ngày, thời tiết theo vị trí gần đúng (Open-Meteo), CPU, bộ nhớ, nhiệt độ chip, lưu lượng Claude và Codex đọc từ tệp trên Mac, và màn hình Claude thu nhỏ có thể chạm, cuộn, nói.
 - Nối tới Mac qua bốn đường thử gần như cùng lúc: Wi-Fi, địa chỉ đã nhớ, trực tiếp hai máy, cáp USB. App ghi rõ đường đang dùng và lý do khi mất kết nối.
 - Nút Nói (gõ lời nói vào Mac) và nút Chụp (dán ảnh vào Mac).
 - Tab Đang mở trên iPhone: app đang chạy trên Mac, tự cập nhật, chạm để chuyển.

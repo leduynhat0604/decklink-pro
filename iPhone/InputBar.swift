@@ -80,7 +80,9 @@ struct InputBar: View {
     #endif
 }
 
-private struct DictationView: View {
+struct DictationView: View {
+    /// Ứng dụng cần đưa ra trước khi gõ; nil là ứng dụng đang ở phía trước.
+    var into: String? = nil
     @Environment(DeckClient.self) private var client
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -134,7 +136,7 @@ private struct DictationView: View {
     private func send(_ andReturn: Bool) {
         let t = trimmed
         dictation.stop()
-        if client.typeText(t, pressReturn: andReturn) { dismiss() }
+        if client.typeText(t, pressReturn: andReturn, into: into) { dismiss() }
     }
 }
 

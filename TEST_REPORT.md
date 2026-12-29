@@ -66,3 +66,7 @@ Trình giả lập với Mac thật: chạm Finder thì macOS báo Finder lên t
 ## Nhiều đường kết nối (2026-12-29)
 
 iPhone 13 Pro thật, ép dùng riêng từng đường: Wi-Fi đạt, cáp USB đạt. Địa chỉ đã nhớ: đạt trong bài kiểm thử tự động, chưa thử trên iPhone. Trực tiếp hai máy: chưa thử, cần mở lại DeckLink Pro trên Mac. Mac tắt DeckLink Pro: app báo đúng lý do và tự nối lại khi mở (kiểm thử tự động).
+
+## Tab Trợ lý (2026-12-29)
+
+Mô phỏng: giờ, thời tiết, số liệu Mac, lưu lượng đạt. Đọc tệp lưu lượng có kiểm thử tự động. Chưa thử: truyền cửa sổ Claude, chạm, cuộn, gõ vào Claude (cần quyền Ghi màn hình).

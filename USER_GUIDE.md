@@ -69,3 +69,7 @@ Hai nút nằm trên thanh dưới, ở tab Deck và tab Đang mở. Trước kh
 ## Các đường kết nối
 
 iPhone tự thử Wi-Fi, các địa chỉ IP đã nhớ của Mac, nối trực tiếp hai máy (không cần router) và cáp USB, rồi dùng đường nối được trước. Xem đường đang dùng ở Cài đặt, Chẩn đoán kết nối. DeckLink Pro phải đang mở trên Mac; nên bật Tự khởi động cùng macOS.
+
+## Tab Trợ lý
+
+Màn hình Claude chỉ truyền cửa sổ Claude, không truyền ứng dụng khác. Lần đầu macOS sẽ hỏi quyền Ghi màn hình cho DeckLink Pro. Chạm để bấm, vuốt để cuộn, chụm để phóng to. Nút khổ dọc tạm thu cửa sổ Claude lại cho dễ đọc và trả về cỡ cũ khi đóng. Lưu lượng lấy từ tệp Claude và Codex tự ghi trên Mac, có ghi giờ đo; số cũ được tô xám. ChatGPT không ghi lưu lượng trò chuyện trên máy nên không hiện được. Thời tiết chỉ gửi toạ độ làm tròn khoảng 10 km tới Open-Meteo.
