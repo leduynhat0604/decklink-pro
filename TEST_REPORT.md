@@ -62,3 +62,7 @@ Trình giả lập với Mac thật: chạm Finder thì macOS báo Finder lên t
 ## Nói và Chụp (2026-12-29)
 
 Đạt: ghép chữ qua quãng ngừng, gửi chữ và ảnh 2 MB qua kênh mã hoá, từ chối ảnh quá lớn, thao tác trên giao diện giả lập. Chưa thử: mic, nhận dạng tiếng Việt, camera trên iPhone thật, và gõ hoặc dán thật vào ứng dụng trên Mac.
+
+## Nhiều đường kết nối (2026-12-29)
+
+iPhone 13 Pro thật, ép dùng riêng từng đường: Wi-Fi đạt, cáp USB đạt. Địa chỉ đã nhớ: đạt trong bài kiểm thử tự động, chưa thử trên iPhone. Trực tiếp hai máy: chưa thử, cần mở lại DeckLink Pro trên Mac. Mac tắt DeckLink Pro: app báo đúng lý do và tự nối lại khi mở (kiểm thử tự động).

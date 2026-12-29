@@ -10,7 +10,7 @@ public final class WebSocketPeer {
     public var onEvent: ((Event) -> Void)?
     private var finished = false
 
-    public static func parameters() -> NWParameters {
+    nonisolated public static func parameters() -> NWParameters {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         tcp.connectionTimeout = 4
@@ -29,9 +29,7 @@ public final class WebSocketPeer {
 
     public init(_ connection: NWConnection) { self.connection = connection }
 
-    public convenience init(to endpoint: NWEndpoint, wifiOnly: Bool = false) {
-        let p = Self.parameters()
-        if wifiOnly { p.requiredInterfaceType = .wifi }
+    public convenience init(to endpoint: NWEndpoint, using p: NWParameters = WebSocketPeer.parameters()) {
         self.init(NWConnection(to: Self.webSocketEndpoint(endpoint), using: p))
     }
 
@@ -124,11 +122,14 @@ public final class WebSocketPeer {
         return (s, port.rawValue)
     }
 
+    /// Mac trả lời nhưng không có gì lắng nghe ở cổng đó.
+    static let refused = "DeckLink Pro trên Mac chưa mở"
+
     static func describe(_ e: NWError) -> String {
         switch e {
         case .posix(let c):
             switch c {
-            case .ECONNREFUSED: return "Mac từ chối kết nối (DeckLink trên Mac chưa chạy?)"
+            case .ECONNREFUSED: return refused
             case .ETIMEDOUT: return "Hết thời gian chờ"
             case .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN: return "Không tới được Mac (khác mạng Wi-Fi?)"
             case .ENETDOWN: return "Mạng đang tắt"

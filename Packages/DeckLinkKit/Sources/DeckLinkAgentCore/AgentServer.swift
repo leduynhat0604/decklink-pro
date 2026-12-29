@@ -44,6 +44,7 @@ public final class AgentServer {
     public let runner: ActionRunner
     @ObservationIgnored private let performer: ActionPerforming
     @ObservationIgnored public weak var host: AgentHost?
+    @ObservationIgnored public var addresses: () -> [String] = AgentServer.lanAddresses
     public let name: String
     private let version: String
     private let preferredPort: UInt16
@@ -75,6 +76,23 @@ public final class AgentServer {
         if log.count > 500 { log.removeFirst(log.count - 500) }
     }
 
+    /// Các địa chỉ IPv4 của Mac trong mạng nội bộ.
+    nonisolated public static func lanAddresses() -> [String] {
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0 else { return [] }
+        defer { freeifaddrs(first) }
+        var out: [String] = []
+        for i in sequence(first: first, next: { $0?.pointee.ifa_next }) {
+            guard let a = i?.pointee, let sa = a.ifa_addr, sa.pointee.sa_family == UInt8(AF_INET),
+                  a.ifa_flags & UInt32(IFF_UP) != 0, a.ifa_flags & UInt32(IFF_LOOPBACK | IFF_POINTOPOINT) == 0 else { continue }
+            var buf = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(sa, socklen_t(sa.pointee.sa_len), &buf, socklen_t(buf.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+            let s = String(cString: buf)
+            if !s.hasPrefix("169.254."), !out.contains(s) { out.append(s) }
+        }
+        return out
+    }
+
     // MARK: Lắng nghe
 
     public func start() {
@@ -96,6 +114,7 @@ public final class AgentServer {
         listenState = .starting
         let params = WebSocketPeer.parameters()
         params.allowLocalEndpointReuse = true
+        params.includePeerToPeer = advertise // để iPhone nối thẳng khi không có router
         do {
             let l = try NWListener(using: params, on: port == 0 ? .any : NWEndpoint.Port(rawValue: port)!)
             if advertise {
@@ -215,7 +234,7 @@ public final class AgentServer {
         note("\(devices.devices.first { $0.id == d }?.name ?? "Thiết bị") đã kết nối")
         s.send(.welcome(Welcome(serverName: name, agentVersion: version, serverTime: Date().timeIntervalSince1970,
                                 status: host?.status ?? MacStatus(), config: config.config,
-                                view: devices.devices.first { $0.id == d }?.view)))
+                                view: devices.devices.first { $0.id == d }?.view, addresses: addresses())))
     }
 
     // MARK: Xử lý lệnh

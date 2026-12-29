@@ -151,9 +151,11 @@ public struct Welcome: Codable, Sendable {
     public var status: MacStatus
     public var config: DeckConfig
     public var view: ViewState?
-    public init(serverName: String, agentVersion: String, serverTime: Double, status: MacStatus, config: DeckConfig, view: ViewState?) {
+    /// Các địa chỉ IP của Mac trong mạng nội bộ, để iPhone gọi thẳng khi không tự tìm được.
+    public var addresses: [String]?
+    public init(serverName: String, agentVersion: String, serverTime: Double, status: MacStatus, config: DeckConfig, view: ViewState?, addresses: [String]? = nil) {
         self.serverName = serverName; self.agentVersion = agentVersion; self.serverTime = serverTime
-        self.status = status; self.config = config; self.view = view
+        self.status = status; self.config = config; self.view = view; self.addresses = addresses
     }
 }
 

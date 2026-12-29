@@ -10,12 +10,15 @@ public struct PairedMac: Codable, Equatable, Sendable {
     public var port: UInt16
     /// Người dùng đã nhập IP thủ công: luôn thử địa chỉ này trước.
     public var manual: Bool
+    public var hosts: [String]?
 }
 
 public struct DiscoveredMac: Identifiable, Equatable {
     public let id: String
     public let name: String
     public let endpoint: NWEndpoint
+    /// Chỉ thấy qua kết nối trực tiếp, không qua router.
+    public var direct = false
 }
 
 public enum LinkState: Equatable, Sendable {
@@ -46,12 +49,23 @@ public final class DeckClient {
     public private(set) var recording = false
     public private(set) var assetsRevision = 0
     public private(set) var browserDenied = false
+    /// Đường đang dùng, và kết quả lần thử gần nhất của từng đường.
+    public private(set) var route: RouteKind?
+    public private(set) var routeResults: [RouteKind: String] = [:]
+    public private(set) var hasNetwork = true
     public var view = ViewState() { didSet { if view != oldValue { viewChanged() } } }
     public var toast: String?
 
     @ObservationIgnored public var onNavigate: ((Navigation) -> Void)?
     @ObservationIgnored public var onRunFinished: ((Bool) -> Void)?
     @ObservationIgnored public var onFrontApp: ((String) -> Void)?
+    @ObservationIgnored private var nearby: [DiscoveredMac] = []
+    @ObservationIgnored private var nearbyDirect: [DiscoveredMac] = []
+    @ObservationIgnored private var directBrowser: NWBrowser?
+    @ObservationIgnored private var race: UUID?
+    @ObservationIgnored private var racers: [ObjectIdentifier: WebSocketPeer] = [:]
+    @ObservationIgnored private var raceSaw: Set<Bool> = []
+    @ObservationIgnored private var badRoutes: Set<String> = []
     @ObservationIgnored private var onRecorded: ((Hotkey?) -> Void)?
 
     public var config: DeckConfig { replica.config }
@@ -122,8 +136,10 @@ public final class DeckClient {
         m.pathUpdateHandler = { [weak self] path in
             MainActor.assumeIsolated {
                 guard let self, self.active else { return }
+                self.hasNetwork = path.status == .satisfied
                 self.log("Mạng: \(path.status) qua \(path.availableInterfaces.map(\.name).joined(separator: ","))")
                 guard path.status == .satisfied, self.peer == nil else { return }
+                self.cancelRace()
                 self.attempt = 0
                 self.connectNow()
             }
@@ -132,6 +148,7 @@ public final class DeckClient {
         monitor = m
         attempt = 0
         connectNow()
+        if mac == nil { startDirectBrowser() } // ghép đôi lần đầu cũng không cần router
     }
 
     /// Gọi khi ứng dụng xuống nền: đóng kết nối chủ động để không lệnh nào bị gửi muộn.
@@ -139,6 +156,8 @@ public final class DeckClient {
         active = false
         retry?.cancel()
         browser?.cancel(); browser = nil
+        stopDirectBrowser()
+        cancelRace()
         monitor?.cancel(); monitor = nil
         persistNow()
         if let p = peer { p.close("Ứng dụng đã xuống nền") }
@@ -163,21 +182,52 @@ public final class DeckClient {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.log("Bonjour: " + results.map { "\($0.endpoint) [\($0.interfaces.map(\.name).joined(separator: ","))]" }.joined(separator: "; "))
-                self.discovered = results.compactMap { r in
-                    guard case .service(let name, _, _, _) = r.endpoint else { return nil }
-                    var id = name
-                    if case .bonjour(let txt) = r.metadata, let v = txt["id"] { id = v }
-                    return DiscoveredMac(id: id, name: name, endpoint: r.endpoint)
-                }.sorted { $0.name < $1.name }
-                if self.active, self.peer == nil, self.discovered.contains(where: { $0.id == self.mac?.serverID }) {
-                    self.attempt = 0 // vừa thấy Mac: thử lại từ đường ưu tiên (Wi-Fi)
-                    self.connectNow()
-                }
+                self.nearby = Self.macs(results, direct: false)
+                self.foundMacs()
             }
         }
         b.start(queue: .main)
         browser = b
     }
+
+    private static func macs(_ results: Set<NWBrowser.Result>, direct: Bool) -> [DiscoveredMac] {
+        results.compactMap { r in
+            guard case .service(let name, _, _, _) = r.endpoint else { return nil }
+            var id = name
+            if case .bonjour(let txt) = r.metadata, let v = txt["id"] { id = v }
+            return DiscoveredMac(id: id, name: name, endpoint: r.endpoint, direct: direct)
+        }
+    }
+
+    private func foundMacs() {
+        let extra = nearbyDirect.filter { d in !nearby.contains { $0.id == d.id } }
+        discovered = (nearby + extra).sorted { $0.name < $1.name }
+        guard active, peer == nil, let id = mac?.serverID else { return }
+        let seen = Set((nearby + nearbyDirect).filter { $0.id == id }.map(\.direct))
+        guard !seen.subtracting(raceSaw).isEmpty else { return } // chỉ chạy lại khi có đường mới
+        cancelRace()
+        attempt = 0
+        connectNow()
+    }
+
+    /// Tìm Mac không qua router. Chỉ bật khi chưa nối được, vì việc dò này làm Wi-Fi chậm đi.
+    private func startDirectBrowser() {
+        guard active, directBrowser == nil, !isOnline else { return }
+        let p = NWParameters.tcp
+        p.includePeerToPeer = true
+        let b = NWBrowser(for: .bonjourWithTXTRecord(type: DeckLinkInfo.bonjourType, domain: nil), using: p)
+        b.browseResultsChangedHandler = { [weak self] results, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.nearbyDirect = Self.macs(results, direct: true)
+                self.foundMacs()
+            }
+        }
+        b.start(queue: .main)
+        directBrowser = b
+        log("Bắt đầu tìm Mac trực tiếp, không qua router")
+    }
+    private func stopDirectBrowser() { directBrowser?.cancel(); directBrowser = nil; nearbyDirect = [] }
 
     public func log(_ s: String) {
         let f = DateFormatter()
@@ -190,61 +240,128 @@ public final class DeckClient {
     // MARK: Kết nối
 
     public func reconnect() {
-        attempt = 0
+        cancelRace()
+        badRoutes = []
         if let p = peer { p.close("Kết nối lại theo yêu cầu") }
+        attempt = 0
         connectNow()
     }
 
-    /// Các đường tới Mac theo thứ tự thử. Khi cắm cáp, Bonjour còn trả về đường mạng USB vốn chập chờn,
-    /// nên trên máy thật luôn thử Wi-Fi trước rồi mới tới đường bất kỳ.
-    private func candidates(_ m: PairedMac) -> [(endpoint: NWEndpoint, wifiOnly: Bool)] {
-        var list: [NWEndpoint] = []
-        if let d = discovered.first(where: { $0.id == m.serverID }) { list.append(d.endpoint) }
-        if let h = m.host, WebSocketPeer.isReusable(h), let port = NWEndpoint.Port(rawValue: m.port) {
-            let direct = NWEndpoint.hostPort(host: .init(h), port: port)
-            m.manual ? list.insert(direct, at: 0) : list.append(direct)
+    /// Mọi đường có thể tới Mac. Được thử gần như cùng lúc; đường nào thông trước thì dùng.
+    private func routes(_ m: PairedMac) -> [Route] {
+        var list: [Route] = []
+        func add(_ host: String, _ delay: Double) {
+            guard WebSocketPeer.isReusable(host) || m.manual, let port = NWEndpoint.Port(rawValue: m.port) else { return }
+            let e = NWEndpoint.hostPort(host: .init(host), port: port)
+            if !list.contains(where: { $0.kind == .address && $0.endpoint == e }) { list.append(Route(kind: .address, endpoint: e, delay: delay)) }
         }
+        if m.manual, let h = m.host { add(h, 0) }
+        if let d = nearby.first(where: { $0.id == m.serverID }) { list.append(Route(kind: .wifi, endpoint: d.endpoint, delay: m.manual ? 0.3 : 0)) }
+        if let h = m.host { add(h, 0.3) }
+        for (i, h) in (m.hosts ?? []).enumerated() { add(h, 0.4 + 0.1 * Double(i)) }
         #if os(iOS) && !targetEnvironment(simulator)
-        return list.map { ($0, true) } + list.map { ($0, false) }
-        #else
-        return list.map { ($0, false) }
+        if let d = nearbyDirect.first(where: { $0.id == m.serverID }) { list.append(Route(kind: .direct, endpoint: d.endpoint, delay: 0.8)) }
+        if let d = nearby.first(where: { $0.id == m.serverID }) { list.append(Route(kind: .cable, endpoint: d.endpoint, delay: 1.2)) }
         #endif
+        if let only = ProcessInfo.processInfo.environment["DECKLINK_ONLY_ROUTE"] { list.removeAll { $0.kind.rawValue != only } } // để thử riêng một đường
+        let good = list.filter { !badRoutes.contains($0.key) }
+        if good.isEmpty { badRoutes = [] }
+        return good.isEmpty ? list : good
     }
 
     private func connectNow() {
         retry?.cancel()
-        guard active, peer == nil, let m = mac, let key = secrets.read("key-" + m.serverID) else { return }
+        guard active, peer == nil, race == nil, let m = mac, let key = secrets.read("key-" + m.serverID) else { return }
         if case .rejected = state { return }
-        let list = candidates(m)
-        guard !list.isEmpty else {
-            state = .offline("Đang tìm \(m.name) trong mạng Wi-Fi…")
-            return scheduleRetry()
-        }
-        let route = list[attempt % list.count]
-        if !isOnline, attempt == 0 { state = .connecting }
+        let list = routes(m)
+        raceSaw = Set((nearby + nearbyDirect).filter { $0.id == m.serverID }.map(\.direct))
+        var results: [RouteKind: String] = [:]
+        for k in RouteKind.allCases where !list.contains(where: { $0.kind == k }) { results[k] = "Không thấy Mac" }
+        routeResults = results
+        guard !list.isEmpty else { return raceFailed() }
+        if attempt == 0 { state = .connecting }
 
-        log("Thử \(route.endpoint)\(route.wifiOnly ? " (Wi-Fi)" : "")")
-        let p = WebSocketPeer(to: route.endpoint, wifiOnly: route.wifiOnly)
+        let id = UUID()
+        race = id
+        racers = [:]
+        var waiting = list.count
+        for r in list {
+            Task { [weak self] in
+                if r.delay > 0 { try? await Task.sleep(for: .seconds(r.delay)) }
+                guard let self, self.race == id else { return }
+                self.log("Thử \(r.kind.title): \(r.endpoint)")
+                let p = WebSocketPeer(to: r.endpoint, using: r.parameters())
+                self.racers[ObjectIdentifier(p)] = p
+                p.onEvent = { [weak self, weak p] event in
+                    guard let self, let p, self.race == id else { return }
+                    switch event {
+                    case .ready: self.won(p, r, key: key)
+                    case .closed(let reason):
+                        self.racers[ObjectIdentifier(p)] = nil
+                        self.routeResults[r.kind] = reason
+                        self.log("\(r.kind.title) không được: \(reason)")
+                        waiting -= 1
+                        if waiting == 0 { self.race = nil; self.raceFailed() }
+                    case .message: break
+                    }
+                }
+                p.start()
+                try? await Task.sleep(for: .seconds(5))
+                if self.race == id, self.racers[ObjectIdentifier(p)] != nil { p.close("Mac không phản hồi") }
+            }
+        }
+    }
+
+    private func cancelRace() {
+        race = nil
+        let old = racers.values
+        racers = [:]
+        old.forEach { $0.close() }
+    }
+
+    /// Đường đầu tiên thông: bỏ các đường còn lại và bắt tay.
+    private func won(_ p: WebSocketPeer, _ r: Route, key: Data) {
+        racers[ObjectIdentifier(p)] = nil
+        cancelRace()
         peer = p
         let eph = Curve25519.KeyAgreement.PrivateKey(), nonce = Data.random(16)
         p.onEvent = { [weak self, weak p] event in
             guard let self, let p, self.peer === p else { return }
             switch event {
-            case .ready:
-                self.sendHandshake(.sessionStart(version: DeckLinkInfo.protocolVersion, deviceID: self.deviceID,
-                                                 ephemeral: eph.publicKey.rawRepresentation, nonce: nonce), p)
+            case .ready: break
             case .message(let data):
                 if self.channel != nil { return self.receive(data) }
                 self.finishHandshake(data, p, key: key, eph: eph, nonce: nonce)
-            case .closed(let reason): self.disconnected(reason)
+            case .closed(let reason):
+                // Thông mạng nhưng không bắt tay được, ví dụ IP cũ nay là máy khác: lần sau thử đường khác trước.
+                if !self.isOnline { self.badRoutes.insert(r.key); self.routeResults[r.kind] = reason }
+                self.disconnected(reason)
             }
         }
-        p.start()
+        route = p.actualKind(r.kind)
+        sendHandshake(.sessionStart(version: DeckLinkInfo.protocolVersion, deviceID: deviceID,
+                                    ephemeral: eph.publicKey.rawRepresentation, nonce: nonce), p)
         Task { [weak self, weak p] in // bắt tay không xong trong 6 giây thì bỏ
             try? await Task.sleep(for: .seconds(6))
             guard let self, let p, self.peer === p, !self.isOnline else { return }
             p.close("Mac không phản hồi")
         }
+    }
+
+    private func raceFailed() {
+        guard mac != nil else { return }
+        state = .offline(offlineReason)
+        if attempt >= 1 { startDirectBrowser() }
+        scheduleRetry()
+    }
+
+    /// Lý do dễ hiểu nhất từ kết quả của mọi đường.
+    private var offlineReason: String {
+        let name = mac?.name ?? "Mac"
+        if browserDenied { return "iPhone chưa cho DeckLink dùng Mạng cục bộ. Mở Cài đặt, chọn DeckLink để bật." }
+        if !hasNetwork { return "iPhone chưa có mạng. Bật Wi-Fi hoặc cắm cáp vào Mac." }
+        if routeResults.values.contains(WebSocketPeer.refused) { return "\(name) đang bật nhưng DeckLink Pro chưa mở. Hãy mở DeckLink Pro trên Mac." }
+        return "Không thấy \(name). Kiểm tra Mac đang thức và DeckLink Pro đang mở, hoặc cắm cáp USB."
     }
 
     private func sendHandshake(_ h: Handshake, _ p: WebSocketPeer) {
@@ -273,6 +390,7 @@ public final class DeckClient {
 
     private func disconnected(_ reason: String) {
         peer = nil
+        route = nil
         channel = nil
         heartbeat?.cancel()
         inFlight = [:]
@@ -316,15 +434,18 @@ public final class DeckClient {
 
     // MARK: Ghép đôi
 
-    public func pair(with target: DiscoveredMac, pin: String) async throws { try await pair(target.endpoint, pin: pin, manual: nil) }
+    public func pair(with target: DiscoveredMac, pin: String) async throws { try await pair(target.endpoint, pin: pin, manual: nil, direct: target.direct) }
 
     public func pair(host: String, port: UInt16, pin: String) async throws {
         guard let p = NWEndpoint.Port(rawValue: port), !host.isEmpty else { throw PairingError("Địa chỉ không hợp lệ.") }
         try await pair(.hostPort(host: .init(host), port: p), pin: pin, manual: (host, port))
     }
 
-    private func pair(_ endpoint: NWEndpoint, pin: String, manual: (String, UInt16)?) async throws {
-        let p = WebSocketPeer(to: endpoint)
+    private func pair(_ endpoint: NWEndpoint, pin: String, manual: (String, UInt16)?, direct: Bool = false) async throws {
+        cancelRace()
+        let params = WebSocketPeer.parameters()
+        params.includePeerToPeer = direct
+        let p = WebSocketPeer(to: endpoint, using: params)
         let stream = AsyncStream<WebSocketPeer.Event> { c in
             p.onEvent = { e in
                 c.yield(e)
@@ -384,6 +505,7 @@ public final class DeckClient {
         log("Đã ghép đôi với \(serverName)")
         state = .connecting
         attempt = 0
+        cancelRace()
         peer?.close()
         peer = nil
         connectNow()
@@ -405,6 +527,7 @@ public final class DeckClient {
         state = .unpaired
         retry?.cancel()
         try? FileManager.default.removeItem(at: directory.appendingPathComponent("mac.json"))
+        cancelRace()
         peer?.close("Đã quên Mac")
         state = .unpaired
     }
@@ -429,13 +552,17 @@ public final class DeckClient {
             everConnected = true
             attempt = 0
             state = .online
+            badRoutes = []
+            stopDirectBrowser()
+            if let r = route { routeResults[r] = "Đang dùng" }
             if let addr = peer?.remoteAddress, var m = mac {
-                if !m.manual, WebSocketPeer.isReusable(addr.host) { m.host = addr.host; m.port = addr.port }
+                if !m.manual { m.port = addr.port; if WebSocketPeer.isReusable(addr.host) { m.host = addr.host } }
+                if let a = w.addresses, !a.isEmpty { m.hosts = a }
                 m.name = w.serverName
                 mac = m
                 persistMac()
             }
-            log("Đã kết nối \(w.serverName) (\(peer?.remoteAddress?.host ?? "?"))")
+            log("Đã kết nối \(w.serverName) qua \(route?.title ?? "?") (\(peer?.remoteAddress?.host ?? "?"))")
             persistSoon()
             startHeartbeat()
             fetchMissingAssets()

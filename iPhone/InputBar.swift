@@ -10,6 +10,21 @@ struct InputBar: View {
     @State private var shooting = false
 
     var body: some View {
+        if case .offline(let why) = client.state, !compact { offline(why) } else { buttons }
+    }
+
+    /// Mất kết nối thì hai nút này vô dụng, nên chỗ này nói lý do và cho thử lại.
+    private func offline(_ why: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "wifi.exclamationmark").foregroundStyle(.orange)
+            Text(why).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.85)).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+            Button("Thử lại") { client.reconnect() }.font(.system(size: 13, weight: .semibold)).buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 52).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 14).accessibilityIdentifier("offline-reason")
+    }
+
+    private var buttons: some View {
         HStack(spacing: 10) {
             button("Nói", "mic.fill", "speak") { speaking = true }
             button("Chụp", "camera.fill", "photo") {

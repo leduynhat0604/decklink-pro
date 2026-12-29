@@ -112,6 +112,27 @@ final class IntegrationTests: XCTestCase {
         XCTAssertEqual(performer.log.count, 2)
     }
 
+    /// IP nhập tay đã sai (192.0.2.1 là địa chỉ không bao giờ trả lời): phải tự sang địa chỉ Mac đã báo.
+    func testFallsBackToRememberedAddress() async throws {
+        server.addresses = { ["192.0.2.1", Self.host] }
+        let c = try await paired()
+        let t = Date()
+        c.setManualAddress(host: "192.0.2.1", port: port)
+        try await until("rời đường cũ") { !c.isOnline }
+        try await until("nối qua địa chỉ đã nhớ") { c.isOnline }
+        XCTAssertLessThan(Date().timeIntervalSince(t), 2.5)
+        XCTAssertEqual(c.route, .address)
+    }
+
+    func testSaysWhenMacAppIsClosed() async throws {
+        let c = try await paired(), p = port
+        server.stop()
+        try await until("báo đúng lý do") { if case .offline(let r) = c.state { return r.contains("DeckLink Pro chưa mở") } else { return false } }
+        server = try makeServer(port: p)
+        try await listening()
+        try await until("tự nối lại") { c.isOnline }
+    }
+
     func testWrongPINLocksAfterFiveAttempts() async throws {
         let c = client()
         server.beginPairing()

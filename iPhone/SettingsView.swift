@@ -17,7 +17,7 @@ struct SettingsView: View {
             Form {
                 Section("Kết nối") {
                     LabeledContent("Mac", value: client.mac?.name ?? "—")
-                    LabeledContent("Trạng thái") { Text(client.isOnline ? "Online" : "Offline").foregroundStyle(client.isOnline ? .green : .orange) }
+                    LabeledContent("Trạng thái") { Text(client.isOnline ? "Online qua \(client.route?.title ?? "mạng")" : "Offline").foregroundStyle(client.isOnline ? .green : .orange) }
                     NavigationLink("Chẩn đoán kết nối") { DiagnosticsView() }.accessibilityIdentifier("diagnostics")
                     Button("Đặt địa chỉ IP thủ công…") { address = true }
                     if client.mac?.manual == true { Button("Quay lại tự động tìm Mac") { client.setManualAddress(host: nil, port: 0) } }
@@ -70,12 +70,23 @@ struct DiagnosticsView: View {
         List {
             Section("Kết nối") {
                 row("Mạng tới Mac", client.isOnline, client.isOnline ? "Online" : reason)
+                LabeledContent("Đang dùng đường", value: client.route?.title ?? "—")
                 LabeledContent("Địa chỉ", value: client.mac.map { "\($0.host ?? "tự tìm"):\($0.port)" } ?? "—")
                 LabeledContent("Độ trễ khứ hồi", value: stats).accessibilityIdentifier("latency")
                 LabeledContent("Số lần nối lại", value: "\(client.reconnects)")
                 row("Tìm thấy qua Bonjour", client.discovered.contains { $0.id == client.mac?.serverID }, client.discovered.map(\.name).joined(separator: ", "))
                 Button("Kết nối lại ngay") { client.reconnect() }
             }
+            Section {
+                ForEach(RouteKind.allCases, id: \.self) { k in
+                    HStack {
+                        Image(systemName: client.route == k && client.isOnline ? "checkmark.circle.fill" : "circle").foregroundStyle(client.route == k && client.isOnline ? .green : .secondary)
+                        VStack(alignment: .leading, spacing: 2) { Text(k.title); Text(k.detail).font(.caption).foregroundStyle(.secondary) }
+                        Spacer()
+                        Text(client.isOnline ? (client.route == k ? "Đang dùng" : "Dự phòng") : client.routeResults[k] ?? "Chưa thử").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    }.accessibilityElement(children: .combine).accessibilityIdentifier("route-\(k.rawValue)")
+                }
+            } header: { Text("Các đường kết nối") } footer: { Text("DeckLink thử các đường gần như cùng lúc và dùng đường nối được trước. Khi đường đó đứt, app tự chuyển sang đường khác.") }
             Section("Mac") {
                 row("Quyền Accessibility", client.macStatus.accessibility, client.macStatus.accessibility ? "Đã cấp" : "Mở DeckLink Pro trên Mac để cấp quyền")
                 LabeledContent("Chạy script", value: client.macStatus.scriptsAllowed ? "Bật" : "Tắt")

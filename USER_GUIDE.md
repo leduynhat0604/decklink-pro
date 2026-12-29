@@ -65,3 +65,7 @@ Hai nút nằm trên thanh dưới, ở tab Deck và tab Đang mở. Trước kh
 
 - **Nói**: nói xong, sửa chữ nếu cần, rồi chọn Gõ vào Mac hoặc Gõ và gửi (tự nhấn Return). Nếu iPhone không tự nhận dạng được ngôn ngữ đang chọn, âm thanh được gửi tới Apple; bảng Nói ghi rõ đang dùng cách nào.
 - **Chụp**: chụp rồi chọn Dùng ảnh, ảnh được dán vào ứng dụng phía trước. Clipboard cũ được trả lại sau khoảng 1,5 giây.
+
+## Các đường kết nối
+
+iPhone tự thử Wi-Fi, các địa chỉ IP đã nhớ của Mac, nối trực tiếp hai máy (không cần router) và cáp USB, rồi dùng đường nối được trước. Xem đường đang dùng ở Cài đặt, Chẩn đoán kết nối. DeckLink Pro phải đang mở trên Mac; nên bật Tự khởi động cùng macOS.
