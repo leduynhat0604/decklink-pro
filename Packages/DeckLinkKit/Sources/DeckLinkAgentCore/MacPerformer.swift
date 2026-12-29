@@ -210,3 +210,10 @@ public final class MacPerformer: ActionPerforming {
         if let code = (resp as? HTTPURLResponse)?.statusCode, code >= 400 { throw AgentError("Máy chủ trả về lỗi \(code).") }
     }
 }
+
+public enum ShortcutList {
+    public static func names() async -> [String] {
+        guard let r = try? await ProcessRunner.run("/usr/bin/shortcuts", ["list"], timeout: 10), r.status == 0 else { return [] }
+        return r.output.split(separator: "\n").map(String.init).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+}
