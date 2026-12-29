@@ -1,0 +1,49 @@
+# Hướng dẫn sử dụng
+
+## Bấm nút
+- **Chạm** để chạy. Viền xanh là Mac đã chạy xong, đỏ là có lỗi kèm lý do.
+- **Giữ** để chạy action thứ hai, nếu nút có đặt "Khi giữ nút".
+- Nút nguy hiểm (đổ Thùng rác, ngủ, buộc thoát ứng dụng) luôn hỏi lại.
+- Khi Offline, lần bấm bị bỏ hẳn, không để dành chạy sau.
+
+## Di chuyển
+- Vuốt ngang hoặc bấm mũi tên để đổi trang. Nút thư mục mở trang con, mũi tên góc trái để quay lại.
+- Thanh dưới cùng đổi profile bằng một chạm (cuộn ngang để thấy đủ). Xoay ngang máy, lưới 3×5 thành 5×3.
+
+## Sửa nút
+- Giữ ô trống để tạo nút, hoặc bấm biểu tượng bút chì để vào chế độ sửa. Khi đó chạm để sửa, kéo để đổi chỗ.
+- Mỗi nút có tên, biểu tượng (ký hiệu, ảnh, emoji, biểu tượng ứng dụng), màu, và một hoặc nhiều action.
+- Nút tam giác ở góc trái chạy thử ngay. Mọi thay đổi tự lưu và đồng bộ sang Mac.
+
+## Action
+| Nhóm | Gồm |
+|---|---|
+| Phím tắt | Tổ hợp phím; chọn trên iPhone hoặc ghi trực tiếp trên Mac |
+| Văn bản | Gõ hoặc dán chữ Việt, Nhật, Anh; bộ nhớ tạm |
+| Ứng dụng, web | Mở, đưa lên trước, ẩn, thoát; mở địa chỉ web |
+| Hệ thống | Âm lượng, nhạc, chụp màn hình, khoá, ngủ, Thùng rác, Mission Control |
+| Nâng cao | Bấm menu, AppleScript, Shortcuts, Shell, MIDI, HTTP/Webhook |
+| Điều hướng | Trang, thư mục, profile |
+
+**Nhiều action:** thêm lần lượt, giữ và kéo để đổi thứ tự, đặt độ trễ, tắt tạm từng bước, chọn dừng khi có lỗi.
+
+**Shell và AppleScript** mặc định tắt. Bật trong mục Bảo mật trên Mac; mỗi script mới hoặc vừa bị sửa phải được duyệt trên Mac.
+
+## Lightroom, Photoshop, DaVinci Resolve
+Các profile này là mẫu dùng phím tắt mặc định của ứng dụng. Nếu bạn đã đổi phím tắt, sửa lại nút cho khớp. CST, PowerGrade và LUT cần gắn vào ô nhớ hoặc phím tắt trong Resolve trước.
+
+## Sao lưu
+Mac giữ 30 bản gần nhất và tự tạo bản mới trước khi xoá. Xuất và nhập JSON có trên cả hai máy.
+
+## Mất iPhone
+Trên Mac, mục Thiết bị, chọn **Thu hồi quyền**. Máy đó bị ngắt ngay.
+
+## Khi có trục trặc
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Không thấy Mac | Kiểm tra cùng Wi-Fi, quyền Mạng cục bộ, tường lửa; thử nhập IP |
+| "Mac chưa cấp quyền Accessibility" | Cấp quyền trong Tổng quan. Đã bật mà vẫn báo: tắt rồi bật lại |
+| Phím tắt không có tác dụng | Kiểm tra ứng dụng đang ở phía trước và phím tắt đúng với ứng dụng |
+| App không mở được | Chữ ký 7 ngày đã hết, cài lại từ Xcode |
+
+Mục **Chẩn đoán** trong Cài đặt trên iPhone hiện độ trễ, địa chỉ, quyền và số lần nối lại.

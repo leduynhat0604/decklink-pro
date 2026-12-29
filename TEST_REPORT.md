@@ -1,0 +1,52 @@
+# Báo cáo kiểm thử
+
+Ngày 2026-12-29 · Mac Studio M2 Max, macOS 27.0.1 · iPhone 13 Pro **giả lập**.
+Ký hiệu: ĐẠT = đã chạy và có bằng chứng. MỘT PHẦN = phần lõi đạt, chưa thử trong điều kiện thật. CHƯA = chưa chạy.
+
+## Kiểm tra dự án cũ
+Thư mục `~/Documents/Codex/2026-11-27/new-chat/` không tồn tại. Đã tìm trong Documents/Codex, thư mục người dùng và ổ T7, không có bản nào. Không đọc được Thùng rác vì thiếu quyền. Vì vậy **không tái hiện được** lỗi `listen EPERM`; việc nó do môi trường cách ly của công cụ cũ chỉ là phỏng đoán. Bản mới mở được cổng 47800 và nhận kết nối trong máy.
+
+## Kết quả tự động
+| Bộ | Kết quả |
+|---|---|
+| Mã hoá (gồm vector chuẩn CPace) | 4/4 |
+| Mô hình, đồng bộ | 10/10 |
+| Tích hợp client với máy chủ thật qua WebSocket | 18/18 |
+| Bộ chạy action, kho cấu hình | 7/7 |
+| Giao diện, app giả lập với Mac Agent thật | 4/4 |
+
+Các bộ lõi dùng bộ thực thi giả, tức là ghi lại lệnh chứ không bấm phím thật. Bài giao diện dùng action HTTP thật; máy chủ thử nhận đủ yêu cầu từ Mac Agent.
+
+## 16 bài bắt buộc
+
+| # | Bài | Kết quả | Bằng chứng hoặc lý do |
+|---|---|---|---|
+| 1 | Build Mac Agent | ĐẠT | Debug và Release |
+| 2 | Khởi chạy Mac Agent | ĐẠT | Chạy từ Applications, khoảng 71 MB RAM, 0% CPU lúc nghỉ |
+| 3 | Kết nối cùng Wi-Fi | CHƯA | Địa chỉ LAN của Mac hết giờ chờ, nghi do tường lửa macOS |
+| 4 | Ghép đôi | MỘT PHẦN | Đạt trên giả lập, gồm cả sai PIN |
+| 5 | Nhấn nút trên iPhone | MỘT PHẦN | Đạt trên giả lập |
+| 6 | Mac thực hiện đúng lệnh | MỘT PHẦN | Mới xác nhận thật với HTTP |
+| 7 | Phím tắt | CHƯA | Cần quyền Accessibility |
+| 8 | Gõ chữ Việt, Nhật, Anh | CHƯA | Cần quyền Accessibility |
+| 9 | Mở ứng dụng | CHƯA | |
+| 10 | Nhiều action | MỘT PHẦN | Hai HTTP thật trên giả lập; thứ tự kiểm ở bài tích hợp |
+| 11 | Chuyển profile | MỘT PHẦN | Đạt trên giả lập |
+| 12 | Chuyển trang | MỘT PHẦN | Đạt trên giả lập, gồm cả thư mục và xoay ngang |
+| 13 | Tự lưu cấu hình | MỘT PHẦN | Đạt trên giả lập và bài tích hợp |
+| 14 | Mất mạng, nối lại | MỘT PHẦN | Chỉ bài tích hợp, lệnh cũ không bị chạy lại |
+| 15 | Đóng, mở lại app | MỘT PHẦN | Đạt trên giả lập |
+| 16 | Bảo mật, quyền Accessibility | MỘT PHẦN | Bảo mật đạt ở bài tích hợp; app báo đúng khi thiếu quyền, chưa thử lúc có quyền |
+
+**Kết luận:** chưa đủ điều kiện nghiệm thu, vì chưa điều khiển Mac từ iPhone thật.
+
+Photoshop và DaVinci Resolve chưa thử phím trong ứng dụng. Lightroom Classic chưa cài trên máy nên không thử được. Màn hình sao lưu, xuất và nhập chưa được bấm thử, phần lõi đã đạt.
+
+## Hiệu năng
+Từ lúc nhận bấm tới lúc thực thi: trung vị 0,27 ms, p95 0,36 ms, **chỉ trong nội bộ máy**. Độ trễ khứ hồi trên app giả lập 1 đến 14 ms. Chưa đo qua Wi-Fi.
+
+## Phím Resolve chưa xác nhận trong sách hướng dẫn
+⌥S (serial), ⌥P (parallel), ⇧1–9 (đổi trang), ⌥⇧' (node sau).
+
+## Chưa thử
+Ghi phím tắt trên Mac, duyệt script, MIDI, AppleScript, Shortcuts, Shell, tự khởi động cùng macOS, khoá máy, ngủ, đổ Thùng rác.
