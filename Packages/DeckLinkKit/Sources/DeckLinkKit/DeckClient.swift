@@ -74,6 +74,7 @@ public final class DeckClient {
     @ObservationIgnored private var racers: [ObjectIdentifier: WebSocketPeer] = [:]
     @ObservationIgnored private var raceSaw: Set<Bool> = []
     @ObservationIgnored private var badRoutes: Set<String> = []
+    @ObservationIgnored private var iconsAsked: Set<String> = []
     @ObservationIgnored private var onRecorded: ((Hotkey?) -> Void)?
 
     public var config: DeckConfig { replica.config }
@@ -111,6 +112,8 @@ public final class DeckClient {
         self.model = model
         self.appVersion = appVersion
         try? FileManager.default.createDirectory(at: directory.appendingPathComponent("assets"), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: directory.appendingPathComponent("icons"), withIntermediateDirectories: true)
+        if let d = try? Data(contentsOf: directory.appendingPathComponent("apps.json")), let a = try? Wire.decode([AppInfo].self, d) { apps = a }
         if let d = secrets.read("device-id"), let s = String(data: d, encoding: .utf8) {
             deviceID = s
         } else {
@@ -611,8 +614,14 @@ public final class DeckClient {
         case .asset(let id, let d):
             requestedAssets.remove(id)
             if let d, AssetID.make(d) == id { storeAsset(d) }
-        case .apps(let a): apps = a
-        case .appIcon(let path, let d): appIcons[path] = d ?? Data()
+        case .apps(let a):
+            if a.map(\.path) != apps.map(\.path) { try? Wire.encode(a).write(to: directory.appendingPathComponent("apps.json")) }
+            apps = a
+        case .appIcon(let path, let d):
+            iconsAsked.insert(path)
+            guard appIcons[path] != d ?? Data() else { return }
+            appIcons[path] = d ?? Data()
+            if let d { try? d.write(to: iconFile(path)) }
         case .shortcuts(let s): shortcuts = s
         case .recorded(let h):
             recording = false
@@ -715,7 +724,22 @@ public final class DeckClient {
         guard let p = anyProfile else { return false }
         return test(DeckButton(title: a.name, actions: [step]), profileID: p, confirmed: false)
     }
-    public func requestIcon(_ path: String) { if appIcons[path] == nil { send(.appIcon(path: path)) } }
+    /// Logo lấy từ bộ nhớ của iPhone trước để hiện ngay cả khi ngoại tuyến, rồi hỏi Mac một lần mỗi phiên để cập nhật.
+    public func requestIcon(_ path: String) {
+        if appIcons[path] == nil, let d = try? Data(contentsOf: iconFile(path)) { appIcons[path] = d }
+        guard isOnline, iconsAsked.insert(path).inserted else { return }
+        send(.appIcon(path: path))
+    }
+    private func iconFile(_ path: String) -> URL {
+        directory.appendingPathComponent("icons/" + SHA256.hash(data: Data(path.utf8)).map { String(format: "%02x", $0) }.joined() + ".png")
+    }
+    /// Ứng dụng khớp với một nút mở app; Adobe thêm số phiên bản vào bundle ID nên lấy bản dùng gần nhất.
+    public func installed(_ a: AppAction) -> AppInfo? {
+        if !a.path.isEmpty, let x = apps.first(where: { $0.path == a.path }) { return x }
+        let w = a.bundleID.lowercased()
+        guard !w.isEmpty else { return nil }
+        return apps.filter { let id = $0.bundleID.lowercased(); return id == w || id.hasPrefix(w + ".") }.max { ($0.lastUsed ?? 0) < ($1.lastUsed ?? 0) }
+    }
     public func requestBrains() { send(.brains) }
     public func chat(_ r: ChatRequest) -> Bool { guard isOnline else { return false }; send(.chat(r)); return true }
     public func stopChat(_ id: UUID) { send(.chatStop(id)) }

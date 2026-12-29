@@ -82,7 +82,7 @@ struct DeckView: View {
             client.onFrontApp = { switchTo(app: $0) }
         }
         .onChange(of: client.isOnline, initial: true) { _, on in if on { addTabsProfileOnce(); client.requestApps() } }
-        .onChange(of: client.apps.isEmpty) { redesignOnce() }
+        .onChange(of: client.apps.isEmpty, initial: true) { redesignOnce() }
     }
 
     @ViewBuilder private func deck(wide: Bool) -> some View {
@@ -265,9 +265,9 @@ struct DeckView: View {
         // Xoay ngang thì hàng và cột hoán đổi, thứ tự nút giữ nguyên.
         let cols = wide ? p.rows : p.columns, rows = wide ? p.columns : p.rows
         let gap: CGFloat = max(cols, rows) > 5 ? 8 : 12, margin: CGFloat = wide ? 6 : 14
-        // Dọc: nút vuông. Ngang: nút được rộng hơn cao để dùng hết bề ngang.
+        // Nút luôn vuông để logo phủ kín mà không bị cắt.
         let h = floor(min((size.height - 14 - gap * CGFloat(rows - 1)) / CGFloat(rows), 150))
-        let w = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols), h * (wide ? 1.6 : 1.04)))
+        let w = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols), h))
         let face = CGSize(width: max(w, 20), height: max(wide ? h : min(h, w), 20))
         return VStack(spacing: gap) {
             ForEach(0..<rows, id: \.self) { r in

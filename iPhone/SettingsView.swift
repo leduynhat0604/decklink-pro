@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(DeckClient.self) private var client
     @AppStorage("haptics") private var haptics = true
+    @AppStorage("showNames") private var showNames = false
     @AppStorage("keepAwake") private var keepAwake = true
     @AppStorage("autoSwitch") private var autoSwitch = true
     @State private var export: DeckArchive?
@@ -24,6 +25,7 @@ struct SettingsView: View {
                     Button("Quên Mac này", role: .destructive) { forgetting = true }.accessibilityIdentifier("forget")
                 }
                 Section("Giao diện") {
+                    Toggle("Hiện tên dưới logo", isOn: $showNames).accessibilityIdentifier("show-names")
                     NavigationLink { RGBSettingsView() } label: { Label("Đèn RGB", systemImage: "light.strip.2") }.accessibilityIdentifier("rgb-settings")
                 }
                 Section("Sử dụng") {

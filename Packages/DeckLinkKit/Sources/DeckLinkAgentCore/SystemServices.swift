@@ -242,10 +242,10 @@ public enum AppCatalog {
         return list
     }
 
-    /// Biểu tượng ứng dụng dạng PNG 192 px. Chỉ nhận đường dẫn tới gói .app.
+    /// Biểu tượng ứng dụng dạng PNG 384 px. Chỉ nhận đường dẫn tới gói .app.
     public static func icon(path: String) -> Data? {
         guard path.hasSuffix(".app"), FileManager.default.fileExists(atPath: path) else { return nil }
-        let img = NSWorkspace.shared.icon(forFile: path), px = 192
+        let img = NSWorkspace.shared.icon(forFile: path), px = 384
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8, samplesPerPixel: 4,
                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
         NSGraphicsContext.saveGraphicsState()

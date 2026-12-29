@@ -3,6 +3,16 @@ import UIKit
 
 /// Màu nhấn neon suy ra từ màu nút đã lưu, nên cấu hình cũ dùng được ngay.
 enum Neon {
+    /// Nền đặc màu cho phím hành động, đủ tối để hình trắng nổi rõ.
+    static func fill(_ hex: String) -> [Color] {
+        let (r, g, b) = Color.components(hex)
+        var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0
+        UIColor(red: r, green: g, blue: b, alpha: 1).getHue(&h, saturation: &s, brightness: &v, alpha: nil)
+        if s < 0.3 { return [Color(hue: 0.61, saturation: 0.16, brightness: 0.42), Color(hue: 0.61, saturation: 0.22, brightness: 0.22)] }
+        // Vàng, lục và lam ngọc sáng hơn các màu khác ở cùng độ chói nên phải hạ bớt.
+        let bright = h > 0.08 && h < 0.53 ? 0.68 : 0.86
+        return [Color(hue: h, saturation: 0.78, brightness: bright), Color(hue: h, saturation: 0.9, brightness: bright * 0.62)]
+    }
     static func accent(_ hex: String) -> UIColor {
         let (r, g, b) = Color.components(hex)
         var h: CGFloat = 0, s: CGFloat = 0, v: CGFloat = 0

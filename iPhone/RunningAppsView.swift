@@ -8,6 +8,7 @@ struct RunningAppsView: View {
     /// Ứng dụng vừa chạm, tô sáng ngay trong lúc chờ Mac báo lại.
     @State private var tapped: String?
     @State private var query = ""
+    @AppStorage("showNames") private var showNames = false
 
     private var watching: Bool { client.isOnline && phase == .active }
 
@@ -63,13 +64,18 @@ struct RunningAppsView: View {
 
     private func tile(_ a: AppInfo, on: Bool, w: CGFloat) -> some View {
         Button { Haptics.press(); tapped = a.path; client.switchTo(a) } label: {
-            VStack(spacing: 8) {
-                AppIconView(path: a.path, size: w * 0.52)
-                Text(a.name).font(.system(size: 12, weight: .semibold)).foregroundStyle(on ? .white : .white.opacity(0.7)).lineLimit(1).padding(.horizontal, 6)
+            KeyCap(frame: CGSize(width: w, height: w)) {
+                ZStack {
+                    if let d = client.appIcons[a.path], let i = UIImage(data: d) { ArtworkView(art: Artwork.make("\(a.path)|\(d.count)", i)) }
+                    else { Theme.surface; Text(a.name).font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center).lineLimit(3).padding(8) }
+                    if showNames {
+                        Text(a.name).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1).padding(.horizontal, 6).padding(.vertical, 4)
+                            .frame(maxWidth: .infinity).background(.black.opacity(0.6)).frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                }
             }
-            .frame(width: w, height: w)
-            .background(on ? Theme.accent.opacity(0.25) : Theme.surface, in: RoundedRectangle(cornerRadius: w * 0.2, style: .continuous))
-            .overlay { if on { RoundedRectangle(cornerRadius: w * 0.2, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2) } }
+            .overlay { if on { RoundedRectangle(cornerRadius: w * 0.22 + 3, style: .continuous).strokeBorder(Theme.accent, lineWidth: 3).padding(-4) } }
+            .onAppear { client.requestIcon(a.path) }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

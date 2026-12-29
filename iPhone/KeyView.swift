@@ -14,51 +14,62 @@ struct KeyFace: View {
         self.button = button; self.frame = frame; self.state = state; self.dimmed = dimmed
     }
 
-    static func radius(_ f: CGSize) -> CGFloat { min(f.width, f.height) * 0.2 }
+    @AppStorage("showNames") private var showNames = false
+
+    static func radius(_ f: CGSize) -> CGFloat { KeyCap<EmptyView>.radius(f) }
     private var size: CGFloat { min(frame.width, frame.height) }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Self.radius(frame), style: .continuous) }
-    private var accent: Color { Color(uiColor: Neon.accent(button.color)) }
     private var image: UIImage? { if case .image(let id) = button.icon { return ImageCache.image(id, client) } else { return nil } }
-    private var photo: Bool { image.map { !$0.hasTransparency } ?? false }
-    private var hasTitle: Bool { button.showTitle && !button.title.isEmpty }
+    private var hasTitle: Bool { showNames && button.showTitle && !button.title.isEmpty && !button.usesWord }
+
+    /// Logo thật của ứng dụng mà nút mở, hoặc ảnh người dùng chọn.
+    private var artwork: Artwork? {
+        if case .image(let id) = button.icon { return image.map { Artwork.make(id, $0) } }
+        guard case .symbol = button.icon, let app = button.opensApp.flatMap(client.installed) else { return nil }
+        guard let d = client.appIcons[app.path], !d.isEmpty else { return nil }
+        let key = "\(app.path)|\(d.count)"
+        return UIImage(data: d).map { Artwork.make(key, $0) }
+    }
 
     var body: some View {
         ZStack {
-            if RGBController.shared.settings.buttonGlow, !dimmed { GlowLayer(hex: button.color, radius: Self.radius(frame)) }
-            shape.fill(Color(hex: "#0A0C12"))
-            if photo, let image {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: frame.width, height: frame.height).clipShape(shape)
-                if hasTitle { LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(shape) }
-            } else {
-                shape.fill(LinearGradient(colors: [accent.opacity(0.30), accent.opacity(0.09)], startPoint: .top, endPoint: .bottom))
-            }
-            VStack(spacing: size * 0.06) {
-                if photo { Spacer(minLength: 0) } else { glyph.foregroundStyle(LinearGradient(colors: [.white, accent.mix(.white, 0.45)], startPoint: .top, endPoint: .bottom)) }
-                if hasTitle {
-                    Text(button.title)
-                        .font(.system(size: min(max(size * 0.118, 10), 16), weight: .semibold))
-                        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+            if RGBController.shared.settings.buttonGlow, !dimmed { GlowLayer(hex: button.color, radius: Self.radius(frame)).opacity(0.55) }
+            KeyCap(frame: frame) {
+                ZStack {
+                    if let artwork { ArtworkView(art: artwork) } else {
+                        LinearGradient(colors: Neon.fill(button.color), startPoint: .topLeading, endPoint: .bottomTrailing)
+                        glyph.foregroundStyle(.white).shadow(color: .black.opacity(0.25), radius: 2, y: 1).offset(y: hasTitle ? -size * 0.08 : 0)
+                    }
+                    if hasTitle {
+                        Text(button.title).font(.system(size: min(max(size * 0.115, 10), 15), weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 6).padding(.vertical, 4).frame(maxWidth: .infinity)
+                            .background(.black.opacity(0.6)).frame(maxHeight: .infinity, alignment: .bottom)
+                    }
                 }
             }
-            .foregroundStyle(.white)
-            .padding(size * 0.07)
-            shape.strokeBorder(LinearGradient(colors: [accent, accent.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
             overlay
         }
         .frame(width: frame.width, height: frame.height)
         .opacity(dimmed ? 0.45 : 1)
         .contentShape(shape)
+        .onAppear(perform: loadLogo)
+        .onChange(of: client.apps.count) { loadLogo() }
+        .onChange(of: client.isOnline) { loadLogo() }
     }
+    private func loadLogo() { if case .symbol = button.icon, let a = button.opensApp.flatMap(client.installed) { client.requestIcon(a.path) } }
 
     @ViewBuilder private var glyph: some View {
-        let g = size * (hasTitle ? 0.3 : 0.42)
-        switch button.icon {
-        case .symbol(let n): Image(systemName: n).font(.system(size: g * 0.86, weight: .medium)).frame(height: g)
-        case .emoji(let e): Text(e).font(.system(size: g)).frame(height: g)
-        case .image:
-            if let image { Image(uiImage: image).resizable().scaledToFit().frame(height: g * 1.35) }
-            else { ProgressView().frame(height: g) }
-        case .none: EmptyView()
+        let g = size * (hasTitle ? 0.42 : 0.52)
+        if button.usesWord {
+            Text(button.title).font(.system(size: size * 0.25, weight: .heavy, design: .rounded)).multilineTextAlignment(.center)
+                .lineLimit(3).minimumScaleFactor(0.45).padding(size * 0.09)
+        } else {
+            switch button.icon {
+            case .symbol(let n): Image(systemName: n).resizable().scaledToFit().fontWeight(.semibold).frame(width: g, height: g)
+            case .emoji(let e): Text(e).font(.system(size: g * 1.15))
+            case .image: ProgressView()
+            case .none: EmptyView()
+            }
         }
     }
 
