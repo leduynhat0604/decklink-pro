@@ -54,3 +54,7 @@ Trên giả lập: đủ 6 chế độ, tuỳ chọn còn sau khi mở lại, đ
 
 ## Chưa thử
 Ghi phím tắt trên Mac, duyệt script, MIDI, AppleScript, Shortcuts, Shell, tự khởi động cùng macOS, khoá máy, ngủ, đổ Thùng rác.
+
+## Tab Đang mở (2026-12-29)
+
+Trình giả lập với Mac thật: chạm Finder thì macOS báo Finder lên trước. Bài `test6_RunningApps` đạt 1 lần, trượt 2 lần khi có người đang dùng Mac và app phía trước đổi lại trong 4 giây chờ. Đừng dùng Mac khi chạy bài này. Chưa có người xác nhận trên iPhone thật.

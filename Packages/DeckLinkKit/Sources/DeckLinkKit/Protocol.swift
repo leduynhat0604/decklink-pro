@@ -104,9 +104,13 @@ public struct AppInfo: Codable, Identifiable, Equatable, Sendable {
     public var name: String
     public var path: String
     public var running: Bool
+    /// Có hiện trên Dock hay không, và có đang ở phía trước không. nil khi Mac dùng bản cũ chưa gửi thông tin này.
+    public var inDock: Bool?
+    public var front: Bool?
     public var id: String { path }
-    public init(bundleID: String, name: String, path: String, running: Bool) {
+    public init(bundleID: String, name: String, path: String, running: Bool, inDock: Bool? = nil, front: Bool? = nil) {
         self.bundleID = bundleID; self.name = name; self.path = path; self.running = running
+        self.inDock = inDock; self.front = front
     }
 }
 

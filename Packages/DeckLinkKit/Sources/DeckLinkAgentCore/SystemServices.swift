@@ -188,8 +188,25 @@ public enum AppCatalog {
     }
 
     public static func list() -> [AppInfo] {
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleURL?.resolvingSymlinksInPath().path })
-        return scan().map { var a = $0; a.running = running.contains(URL(fileURLWithPath: a.path).resolvingSymlinksInPath().path); return a }
+        var running: [String: NSRunningApplication] = [:]
+        for r in NSWorkspace.shared.runningApplications {
+            guard let p = r.bundleURL?.resolvingSymlinksInPath().path else { continue }
+            if running[p] == nil || r.activationPolicy == .regular { running[p] = r }
+        }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        func mark(_ a: AppInfo, _ r: NSRunningApplication?) -> AppInfo {
+            var a = a
+            a.running = r != nil
+            a.inDock = r.map { $0.activationPolicy == .regular } ?? false
+            a.front = r != nil && r!.processIdentifier == front
+            return a
+        }
+        var out = scan().map { mark($0, running.removeValue(forKey: URL(fileURLWithPath: $0.path).resolvingSymlinksInPath().path)) }
+        // Ứng dụng đang hiện trên Dock nhưng nằm ngoài các thư mục quen thuộc.
+        out += running.filter { $0.value.activationPolicy == .regular && $0.key.hasSuffix(".app") }.map { p, r in
+            mark(AppInfo(bundleID: r.bundleIdentifier ?? "", name: r.localizedName ?? URL(fileURLWithPath: p).deletingPathExtension().lastPathComponent, path: p, running: true), r)
+        }
+        return out
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 

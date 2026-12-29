@@ -5,6 +5,7 @@
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- Tab Đang mở trên iPhone: app đang chạy trên Mac, tự cập nhật, chạm để chuyển.
 - Profile ỨNG DỤNG: 15 app dùng nhiều nhất trên Mac này, biểu tượng thật của từng app.
 - Profile TAB: chuyển, mở, đóng tab ngay trên deck.
 - Rút cáp hoặc mất mạng thì nối lại ngay bằng đường khác; nhật ký chẩn đoán được giữ qua các lần mở app.

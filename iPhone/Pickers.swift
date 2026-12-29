@@ -52,11 +52,12 @@ struct SymbolPicker: View {
 
 struct AppIconView: View {
     let path: String
+    var size: CGFloat = 34
     @Environment(DeckClient.self) private var client
     var body: some View {
         Group {
             if let d = client.appIcons[path], let i = UIImage(data: d) { Image(uiImage: i).resizable().scaledToFit() } else { Image(systemName: "app.dashed").resizable().scaledToFit().foregroundStyle(.secondary).padding(4) }
-        }.frame(width: 34, height: 34).onAppear { client.requestIcon(path) }
+        }.frame(width: size, height: size).onAppear { client.requestIcon(path) }
     }
 }
 

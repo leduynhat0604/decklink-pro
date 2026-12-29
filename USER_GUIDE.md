@@ -54,3 +54,7 @@ Trên Mac, mục Thiết bị, chọn **Thu hồi quyền**. Máy đó bị ng�
 | App không mở được | Chữ ký 7 ngày đã hết, cài lại từ Xcode |
 
 Mục **Chẩn đoán** trong Cài đặt trên iPhone hiện độ trễ, địa chỉ, quyền và số lần nối lại.
+
+## Tab Đang mở
+
+Hiện các app đang mở trên Mac, giống những biểu tượng có dấu chấm trên Dock. App đang ở phía trước có viền xanh. Chạm một app để chuyển sang. Danh sách tự cập nhật khoảng 2 giây một lần.

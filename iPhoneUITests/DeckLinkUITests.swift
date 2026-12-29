@@ -170,6 +170,27 @@ final class DeckLinkUITests: XCTestCase {
     }
 
     /// Mọi chế độ RGB, tuỳ chọn còn sau khi mở lại, nút vẫn chạy thật, yêu thích, chiều ngang.
+    /// Chuyển sang Finder thật trên Mac rồi trở lại ứng dụng ban đầu. Trạng thái chọn là do Mac báo về.
+    func test6_RunningApps() {
+        app.launch()
+        online()
+        wait("tab-running").tap()
+        let finder = wait("running-Finder")
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'running-'"))
+        func front() -> String? { tiles.allElementsBoundByIndex.first { $0.isSelected }?.identifier }
+        waitUntil("có ứng dụng phía trước") { front() != nil }
+        let before = front()!
+        usleep(700_000)
+        shot("40-dang-mo")
+        finder.tap()
+        sleep(4) // qua ít nhất một lần Mac gửi lại danh sách
+        XCTAssertEqual(front(), "running-Finder")
+        shot("41-da-chuyen")
+        el(before).tap()
+        sleep(4)
+        XCTAssertEqual(front(), before)
+    }
+
     func test5_RGBAndFavorites() {
         app.launch()
         online()

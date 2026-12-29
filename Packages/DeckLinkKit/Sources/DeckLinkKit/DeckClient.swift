@@ -538,6 +538,17 @@ public final class DeckClient {
     public func cancel(button id: UUID) { for (run, owner) in runOwner where owner == id { send(.cancel(run)) } }
     public func cancelAll() { send(.cancelAll) }
     public func requestApps() { send(.listApps) }
+
+    /// Ứng dụng đang mở trên Mac, thứ tự cố định theo tên để vị trí không nhảy khi chuyển qua lại.
+    public var runningApps: [AppInfo] { apps.filter { $0.running && $0.inDock != false } }
+    public func isFront(_ a: AppInfo) -> Bool { a.front ?? (a.bundleID == macStatus.frontApp) }
+
+    @discardableResult
+    public func switchTo(_ a: AppInfo) -> Bool {
+        let step = ActionStep(.app(AppAction(.open, bundleID: a.bundleID, path: a.path, name: a.name)))
+        guard let p = view.profileID ?? config.profiles.first?.id else { return false }
+        return test(DeckButton(title: a.name, actions: [step]), profileID: p, confirmed: false)
+    }
     public func requestIcon(_ path: String) { if appIcons[path] == nil { send(.appIcon(path: path)) } }
     public func requestShortcuts() { send(.listShortcuts) }
     public func requestBackups() { send(.listBackups) }

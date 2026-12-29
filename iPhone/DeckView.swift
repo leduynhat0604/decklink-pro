@@ -17,9 +17,9 @@ struct DeckView: View {
 
     enum SheetKind: String, Identifiable { case profileSettings; var id: String { rawValue } }
     enum Tab: String, CaseIterable {
-        case deck, profiles, favorites, settings
-        var title: String { switch self { case .deck: "Deck"; case .profiles: "Profile"; case .favorites: "Yêu thích"; case .settings: "Cài đặt" } }
-        var icon: String { switch self { case .deck: "square.grid.2x2.fill"; case .profiles: "square.stack.fill"; case .favorites: "star.fill"; case .settings: "gearshape.fill" } }
+        case deck, running, profiles, favorites, settings
+        var title: String { switch self { case .deck: "Deck"; case .running: "Đang mở"; case .profiles: "Profile"; case .favorites: "Yêu thích"; case .settings: "Cài đặt" } }
+        var icon: String { switch self { case .deck: "square.grid.2x2.fill"; case .running: "macwindow.on.rectangle"; case .profiles: "square.stack.fill"; case .favorites: "star.fill"; case .settings: "gearshape.fill" } }
     }
 
     private var profile: Profile? { client.config.profile(client.view.profileID) ?? client.config.profiles.first }
@@ -32,6 +32,7 @@ struct DeckView: View {
                 Group {
                     switch tab {
                     case .deck: deck(wide: wide)
+                    case .running: RunningAppsView()
                     case .profiles: ProfilesView { select($0); tab = .deck }
                     case .favorites: FavoritesView { b, long, owner in run(b, long: long, owner: owner) }
                     case .settings: SettingsView()
