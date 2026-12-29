@@ -81,22 +81,23 @@ final class DeckLinkUITests: XCTestCase {
     func test2_ProfilesPagesFolders() {
         app.launch()
         online()
-        wait("profile-LIGHTROOM").tap()
-        wait("key-Pick")
-        XCTAssertEqual(wait("page-indicator").label, "Trang 1 trên 3")
+        wait("profile-DAVINCI RESOLVE").tap()
+        wait("key-Serial")
+        XCTAssertEqual(wait("page-indicator").label, "Trang 1 trên 4")
         app.swipeLeft()
-        waitUntil("trang 2") { self.el("page-indicator").label == "Trang 2 trên 3" }
+        waitUntil("trang 2") { self.el("page-indicator").label == "Trang 2 trên 4" }
         el("page-next").tap()
-        waitUntil("trang 3") { self.el("page-indicator").label == "Trang 3 trên 3" }
+        waitUntil("trang 3") { self.el("page-indicator").label == "Trang 3 trên 4" }
         app.swipeRight()
-        waitUntil("về trang 2") { self.el("page-indicator").label == "Trang 2 trên 3" }
+        waitUntil("về trang 2") { self.el("page-indicator").label == "Trang 2 trên 4" }
         shot("04-develop")
-        el("profile-PHOTOGRAPHY").tap()
-        wait("key-Ứng dụng").tap()
-        wait("key-Evoto")
+        for n in ["VIDEO EDITING", "SYSTEM CONTROL"] where el("profile-\(n)").isHittable { el("profile-\(n)").tap(); usleep(500_000) }
+        el("profile-DAILY WORK").tap()
+        wait("key-Mẫu câu").tap()
+        wait("key-Chào (JP)")
         shot("05-thu-muc")
         el("back").tap()
-        wait("key-Ứng dụng")
+        wait("key-Mẫu câu")
         el("profile-DAVINCI RESOLVE").tap()
         wait("key-Serial")
         shot("06-resolve")
@@ -207,6 +208,31 @@ final class DeckLinkUITests: XCTestCase {
         }
         _ = el("assistant-weather").waitForExistence(timeout: 15)
         shot("61-thoi-tiet")
+        // Trò chuyện bằng chữ với mô hình thật trên Mac (máy mô phỏng không có mic).
+        let talk = wait("talk")
+        waitUntil("trợ lý sẵn sàng", 25) { talk.isEnabled }
+        talk.tap()
+        let box = wait("talk-text")
+        for (i, q) in ["Minh ten la Nam. Ngoai troi bao nhieu do?", "Minh ten gi nhi?"].enumerated() {
+            box.tap(); box.typeText(q + "\n")
+            waitUntil("trợ lý trả lời \(i)", 60) { self.app.descendants(matching: .any).matching(identifier: "replied").count > i && self.el("talk-status").label.hasPrefix("Gõ") }
+        }
+        shot("62-tro-chuyen")
+        app.buttons["Kết thúc"].tap()
+        wait("talk-home").tap()
+        wait("talk")
+        el("tab-running").tap()
+        wait("app-search")
+        sleep(3)
+        shot("63-ung-dung")
+        el("app-search").tap(); el("app-search").typeText("photo")
+        sleep(1)
+        shot("64-tim-app")
+        app.typeText("\n")
+        el("tab-deck").tap()
+        wait("input-shortcuts").tap()
+        sleep(4)
+        shot("65-phim-tat")
     }
 
     /// Chuyển sang Finder thật trên Mac rồi trở lại ứng dụng ban đầu. Trạng thái chọn là do Mac báo về.
@@ -281,14 +307,14 @@ final class DeckLinkUITests: XCTestCase {
         wait("pick-PHOTOGRAPHY")
         shot("27-profile")
         el("pick-PHOTOGRAPHY").tap()
-        wait("key-Ứng dụng")
+        wait("key-Evoto")
         XCUIDevice.shared.orientation = .landscapeLeft
         usleep(900_000)
         shot("28-ngang-trai")
         XCUIDevice.shared.orientation = .landscapeRight
         usleep(900_000)
         shot("29-ngang-phai")
-        for k in ["Ứng dụng", "Đóng cửa sổ"] { XCTAssertTrue(el("key-\(k)").isHittable, k) }
+        for k in ["NX Studio", "Đóng cửa sổ"] { XCTAssertTrue(el("key-\(k)").isHittable, k) }
         XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.press(.home)
         usleep(1_500_000)

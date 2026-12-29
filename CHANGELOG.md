@@ -5,6 +5,10 @@
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- Trợ lý nói chuyện rảnh tay bằng tiếng Việt, chen lời được, làm việc trên Mac, mở bằng Siri. Bộ não là Ollama trên Mac hoặc Claude nếu lệnh claude đã đăng nhập.
+- Tab Ứng dụng hiện mọi app cài trên Mac, có tìm kiếm và nhóm hay dùng.
+- Nút Phím tắt: đọc phím tắt thật từ menu của app đang mở, giữ để ghim lên Deck.
+- Xếp lại các profile mẫu chưa sửa: nút hay bấm ở hàng dưới, nút cặp ở hai bên, nút hiếm hoặc nguy hiểm ở hàng trên.
 - Tab Trợ lý: giờ, ngày, thời tiết theo vị trí gần đúng (Open-Meteo), CPU, bộ nhớ, nhiệt độ chip, lưu lượng Claude và Codex đọc từ tệp trên Mac, và màn hình Claude thu nhỏ có thể chạm, cuộn, nói.
 - Nối tới Mac qua bốn đường thử gần như cùng lúc: Wi-Fi, địa chỉ đã nhớ, trực tiếp hai máy, cáp USB. App ghi rõ đường đang dùng và lý do khi mất kết nối.
 - Nút Nói (gõ lời nói vào Mac) và nút Chụp (dán ảnh vào Mac).

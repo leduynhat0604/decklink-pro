@@ -52,6 +52,8 @@ public final class AgentServer {
 
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private let info = MacInfoReader()
+    @ObservationIgnored private let menus = MenuReader()
+    @ObservationIgnored public var brain = AssistantBrain()
     @ObservationIgnored private let screen = ClaudeScreen()
     @ObservationIgnored private var screenOwner: UUID?
     @ObservationIgnored private var sessions: [UUID: Session] = [:]
@@ -222,6 +224,7 @@ public final class AgentServer {
 
     fileprivate func ended(_ s: Session) {
         sessions[s.id] = nil
+        s.chats.forEach(brain.stop)
         if screenOwner == s.id { screenOwner = nil; screen.stop() }
         for h in s.held.values { performer.release(h) } // không để phím bị kẹt khi mất kết nối
         if let d = s.deviceID, online[d] == s.id {
@@ -293,6 +296,15 @@ public final class AgentServer {
                 do { try await performer.pasteImage(data); s.send(.run(RunStatus(id: id, state: .done))) }
                 catch { note(error.localizedDescription, error: true); s.send(.run(RunStatus(id: id, state: .failed(error.localizedDescription)))) }
             }
+        case .readMenu: Task { s.send(.menu(await menus.read())) }
+        case .pressMenu(let i, let app, let at):
+            guard abs(Date().timeIntervalSince1970 - at) <= DeckLinkInfo.pressLifetime else { return s.send(.menuPressed(i.id, problem: "Lệnh đến quá muộn nên đã bỏ qua.")) }
+            Task { s.send(.menuPressed(i.id, problem: await menus.press(i, in: app))) }
+        case .brains: Task { s.send(.brains(await brain.status())) }
+        case .chat(let r):
+            s.chats.insert(r.id)
+            brain.ask(r) { [weak s] e in s?.send(.chat(r.id, e)) }
+        case .chatStop(let id): if s.chats.remove(id) != nil { brain.stop(id) }
         case .macInfo: Task { s.send(.macInfo(await info.read())) }
         case .screen(let c):
             // Mỗi lúc chỉ một iPhone xem; iPhone khác không điều khiển được phiên xem đó.
@@ -378,6 +390,7 @@ extension WebSocketPeer {
 
 @MainActor
 private final class Session {
+    var chats = Set<UUID>()
     enum Phase {
         case fresh
         case pairOffered(sid: Data, deviceID: String, deviceName: String)

@@ -23,35 +23,35 @@ public enum SampleProfiles {
         Page(name: name, buttons: buttons.enumerated().compactMap { i, b in var b = b; b?.slot = i; return b })
     }
 
+    /// Bố cục mới cho những profile mẫu mà người dùng chưa từng sửa (phiên bản 1). Lightroom bị bỏ nếu Mac không cài.
+    public static func redesigned(_ old: Profile) -> Profile? {
+        guard old.version == 1, let new = [photography(), photoshop(), resolve(), videoEditing(), system(), daily()].first(where: { $0.name == old.name }) else { return nil }
+        var p = old
+        p.pages = new.pages; p.folders = new.folders
+        return p
+    }
+    public static func isUnusedLightroom(_ p: Profile, installed: [AppInfo]) -> Bool {
+        p.version == 1 && p.name == "LIGHTROOM" && !installed.isEmpty && !installed.contains { $0.bundleID.hasPrefix("com.adobe.Lightroom") }
+    }
+
     public static func all() -> [Profile] {
         [photography(), tabs(), lightroom(), photoshop(), resolve(), videoEditing(), system(), daily(), custom()]
     }
 
+    // Bố cục chung: hàng dưới cùng nằm ngay ngón cái nên dành cho nút bấm liên tục, hàng trên cùng cho nút hiếm dùng hoặc nguy hiểm.
+    // Nút đi thành cặp (trước/sau, nhỏ/lớn, vào/ra) luôn ở hai bên của cùng một hàng.
     static func photography() -> Profile {
-        let apps = Folder(name: "Ứng dụng ảnh", pages: [page("", [
-            app("Capture One", "camera.aperture", C.purple, "com.captureone.captureone16"),
-            app("Bridge", "photo.stack.fill", C.amber, "com.adobe.bridge"),
-            app("Evoto", "person.crop.circle.fill", C.pink, "com.cclian.Evoto"),
-            app("NX Studio", "camera.fill", C.amber, "jp.co.nikon.NX-Studio"),
-            app("Lightroom", "slider.horizontal.3", C.teal, "com.adobe.LightroomClassicCC7"),
-        ])])
-        return Profile(name: "PHOTOGRAPHY", symbol: "camera.fill", accent: "#F2A33A", pages: [page("Bắt đầu", [
-            app("Capture One", "camera.aperture", C.purple, "com.captureone.captureone16"),
-            app("Photoshop", "paintbrush.fill", C.blue, "com.adobe.Photoshop"),
-            b("Ứng dụng", "folder.fill", C.amber, .navigate(.openFolder(apps.id))),
-            b("Finder", "folder", C.neutral, .system(.finder)),
-            k("Cửa sổ mới", "macwindow.badge.plus", C.neutral, "n", .command),
-            k("Xem nhanh", "eye.fill", C.neutral, "space"),
-            k("Sao chép", "doc.on.doc.fill", C.neutral, "c", .command),
+        Profile(name: "PHOTOGRAPHY", symbol: "camera.fill", accent: "#F2A33A", pages: [page("Luồng làm ảnh", [
+            app("NX Studio", "1.circle.fill", C.amber, "jp.co.nikon.NX-Studio"), app("Capture One", "2.circle.fill", C.amber, "com.captureone.captureone16"),
+            app("Bridge", "3.circle.fill", C.amber, "com.adobe.bridge"),
+            app("Evoto", "4.circle.fill", C.pink, "com.cclian.Evoto"), app("Photoshop", "5.circle.fill", C.pink, "com.adobe.Photoshop"),
+            b("Finder", "folder.fill", C.neutral, .system(.finder)),
+            k("Đóng cửa sổ", "xmark", C.red, "w", .command), b("Chụp vùng", "crop", C.green, .system(.screenshotArea)),
+            k("Lưu", "square.and.arrow.down.fill", C.green, "s", .command),
+            k("Sao chép", "doc.on.doc.fill", C.neutral, "c", .command), k("Hoàn tác", "arrow.uturn.backward", C.neutral, "z", .command),
             k("Dán", "doc.on.clipboard.fill", C.neutral, "v", .command),
-            k("Hoàn tác", "arrow.uturn.backward", C.neutral, "z", .command),
-            k("Trước", "chevron.left", C.blue, "left"),
-            k("Sau", "chevron.right", C.blue, "right"),
-            k("Tìm", "magnifyingglass", C.neutral, "f", .command),
-            b("Chụp vùng", "crop", C.green, .system(.screenshotArea)),
-            b("Phát/Dừng", "playpause.fill", C.pink, .system(.playPause)),
-            k("Đóng cửa sổ", "xmark", C.red, "w", .command),
-        ])], folders: [apps])
+            k("Trước", "chevron.left", C.blue, "left"), k("Xem nhanh", "eye.fill", C.blue, "space"), k("Sau", "chevron.right", C.blue, "right"),
+        ])])
     }
 
     static func lightroom() -> Profile {
@@ -90,27 +90,26 @@ public enum SampleProfiles {
     static func photoshop() -> Profile {
         Profile(name: "PHOTOSHOP", symbol: "paintbrush.fill", accent: "#3FA9F5", pages: [
             page("Retouch", [
-                k("Brush", "paintbrush.pointed.fill", C.blue, "b"), k("Clone", "square.on.circle", C.blue, "s"), k("Healing", "bandage.fill", C.blue, "j"),
-                k("Cọ nhỏ", "minus.circle", C.neutral, "["), k("Cọ lớn", "plus.circle", C.neutral, "]"), k("Đổi màu", "arrow.left.arrow.right", C.neutral, "x"),
-                k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
-                k("Ẩn/hiện layer", "eye.fill", C.purple, ",", .command),
-                k("Nhân layer", "plus.square.on.square", C.green, "j", .command),
-                k("Gộp bản nổi", "square.3.layers.3d.down.right", C.green, "e", [.command, .option, .shift]),
-                k("Đảo mask", "circle.righthalf.filled", C.purple, "i", .command),
-                k("Dodge/Burn", "sun.max.fill", C.amber, "o"), k("Camera Raw", "camera.filters", C.teal, "a", [.command, .shift]),
+                k("Export As", "square.and.arrow.up.fill", C.green, "w", [.command, .option, .shift]), k("Camera Raw", "camera.filters", C.teal, "a", [.command, .shift]),
+                k("Save", "square.and.arrow.down.fill", C.green, "s", .command),
+                k("Vừa màn hình", "arrow.up.left.and.down.right.magnifyingglass", C.neutral, "0", .command), k("100%", "1.magnifyingglass", C.neutral, "1", .command),
                 b("Giữ để kéo", "hand.raised.fill", C.neutral, .hotkey(Hotkey("space", hold: true))),
+                k("Nhân layer", "plus.square.on.square", C.purple, "j", .command),
+                k("Gộp bản nổi", "square.3.layers.3d.down.right", C.purple, "e", [.command, .option, .shift]),
+                k("Đảo mask", "circle.righthalf.filled", C.purple, "i", .command),
+                k("Healing", "bandage.fill", C.blue, "j"), k("Clone", "square.on.circle", C.blue, "s"), k("Brush", "paintbrush.pointed.fill", C.blue, "b"),
+                k("Cọ nhỏ", "minus.circle", C.neutral, "["), k("Undo", "arrow.uturn.backward", C.amber, "z", .command), k("Cọ lớn", "plus.circle", C.neutral, "]"),
             ]),
-            page("Layer & xem", [
-                k("Layer mới", "plus.square.fill", C.green, "n", [.command, .shift]), k("Gộp layer", "square.stack.3d.down.forward.fill", C.green, "e", .command),
-                k("Transform", "crop.rotate", C.blue, "t", .command),
-                k("Zoom +", "plus.magnifyingglass", C.neutral, "=", .command), k("Zoom −", "minus.magnifyingglass", C.neutral, "-", .command),
-                k("Vừa màn hình", "arrow.up.left.and.down.right.magnifyingglass", C.neutral, "0", .command),
-                k("100%", "1.magnifyingglass", C.neutral, "1", .command), k("Toàn màn hình", "arrow.up.left.and.arrow.down.right", C.purple, "f"),
-                k("Ẩn panel", "sidebar.squares.right", C.neutral, "tab"),
+            page("Màu & layer", [
+                k("Toàn màn hình", "arrow.up.left.and.arrow.down.right", C.neutral, "f"), k("Ẩn panel", "sidebar.squares.right", C.neutral, "tab"),
+                k("Bỏ chọn", "square.dashed", C.neutral, "d", .command),
                 k("Curves", "point.topleft.down.to.point.bottomright.curvepath", C.teal, "m", .command),
                 k("Levels", "chart.bar.fill", C.teal, "l", .command), k("Hue/Sat", "paintpalette.fill", C.teal, "u", .command),
-                k("Bỏ chọn", "square.dashed", C.neutral, "d", .command), k("Save", "square.and.arrow.down.fill", C.green, "s", .command),
-                k("Export As", "square.and.arrow.up.fill", C.green, "w", [.command, .option, .shift]),
+                k("Layer mới", "plus.square.fill", C.purple, "n", [.command, .shift]), k("Gộp layer", "square.stack.3d.down.forward.fill", C.purple, "e", .command),
+                k("Ẩn/hiện layer", "eye.fill", C.purple, ",", .command),
+                k("Dodge/Burn", "sun.max.fill", C.blue, "o"), k("Transform", "crop.rotate", C.blue, "t", .command), k("Đổi màu", "arrow.left.arrow.right", C.blue, "x"),
+                k("Zoom −", "minus.magnifyingglass", C.neutral, "-", .command), k("Redo", "arrow.uturn.forward", C.amber, "z", [.command, .shift]),
+                k("Zoom +", "plus.magnifyingglass", C.neutral, "=", .command),
             ]),
         ], linkedApp: "com.adobe.Photoshop")
     }
@@ -124,16 +123,11 @@ public enum SampleProfiles {
         }
         return Profile(name: "DAVINCI RESOLVE", symbol: "camera.filters", accent: "#FF6B4A", pages: [
             page("Color", [
-                k("Serial", "arrow.right.square.fill", C.blue, "s", .option), k("Parallel", "square.split.1x2.fill", C.blue, "p", .option),
-                k("Layer", "square.3.layers.3d", C.blue, "l", .option),
-                k("Outside", "circle.dashed.inset.filled", C.blue, "o", .option), k("Node + tròn", "circle.circle.fill", C.blue, "c", .option),
-                k("Highlight", "highlighter", C.amber, "h", .shift),
-                k("Node trước", "chevron.left", C.neutral, ";", [.option, .shift]), k("Node sau", "chevron.right", C.neutral, "'", [.option, .shift]),
-                k("Bật/tắt node", "power", C.amber, "d", .command),
-                k("Tắt mọi node", "circle.lefthalf.filled", C.amber, "d", .option), k("Grab Still", "camera.fill", C.green, "g", [.command, .option]),
-                k("Wipe still", "rectangle.lefthalf.inset.filled", C.green, "w", .command),
-                k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
-                k("Reset node", "arrow.counterclockwise", C.red, "home", .shift),
+                k("Reset node", "arrow.counterclockwise", C.red, "home", .shift), k("Grab Still", "camera.fill", C.green, "g", [.command, .option]), k("Wipe still", "rectangle.lefthalf.inset.filled", C.green, "w", .command),
+                k("Outside", "circle.dashed.inset.filled", C.blue, "o", .option), k("Node + tròn", "circle.circle.fill", C.blue, "c", .option), k("Highlight", "highlighter", C.amber, "h", .shift),
+                k("Serial", "arrow.right.square.fill", C.blue, "s", .option), k("Parallel", "square.split.1x2.fill", C.blue, "p", .option), k("Layer", "square.3.layers.3d", C.blue, "l", .option),
+                k("Tắt mọi node", "circle.lefthalf.filled", C.amber, "d", .option), k("Bật/tắt node", "power", C.amber, "d", .command), k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
+                k("Node trước", "chevron.left", C.neutral, ";", [.option, .shift]), k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), k("Node sau", "chevron.right", C.neutral, "'", [.option, .shift]),
             ]),
             page("PowerGrade (giữ để lưu)", memories + [
                 k("Version mới", "plus.rectangle.on.rectangle", C.green, "y", .command),
@@ -143,13 +137,11 @@ public enum SampleProfiles {
                 k("Save", "square.and.arrow.down.fill", C.green, "s", .command),
             ]),
             page("Edit", [
+                k("Full Screen", "arrow.up.left.and.arrow.down.right", C.purple, "f", .command), k("Marker", "bookmark.fill", C.amber, "m"), k("Lưu", "square.and.arrow.down.fill", C.green, "s", .command),
+                k("Zoom −", "minus.magnifyingglass", C.neutral, "-", .command), k("Vừa timeline", "arrow.left.and.right", C.neutral, "z", .shift), k("Zoom +", "plus.magnifyingglass", C.neutral, "=", .command),
+                k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), nil, k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
+                k("In", "arrow.right.to.line", C.blue, "i"), k("Split Clip", "scissors", C.red, "\\", .command), k("Out", "arrow.left.to.line", C.blue, "o"),
                 k("Lùi", "backward.fill", C.neutral, "j"), k("Play/Pause", "playpause.fill", C.green, "space"), k("Tiến", "forward.fill", C.neutral, "l"),
-                k("Split Clip", "scissors", C.red, "\\", .command), k("Marker", "bookmark.fill", C.amber, "m"), k("Lưu", "square.and.arrow.down.fill", C.green, "s", .command),
-                k("In", "arrow.right.to.line", C.blue, "i"), k("Out", "arrow.left.to.line", C.blue, "o"),
-                k("Full Screen", "arrow.up.left.and.arrow.down.right", C.purple, "f", .command),
-                k("Zoom −", "minus.magnifyingglass", C.neutral, "-", .command), k("Vừa timeline", "arrow.left.and.right", C.neutral, "z", .shift),
-                k("Zoom +", "plus.magnifyingglass", C.neutral, "=", .command),
-                k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
             ]),
             page("Trang làm việc", [
                 k("Media", "photo.on.rectangle", C.neutral, "2", .shift), k("Cut", "scissors", C.neutral, "3", .shift),
@@ -163,27 +155,27 @@ public enum SampleProfiles {
 
     static func videoEditing() -> Profile {
         Profile(name: "VIDEO EDITING", symbol: "film.fill", accent: "#B06BFF", pages: [page("Premiere Pro", [
-            k("Lùi", "backward.fill", C.neutral, "j"), k("Play/Pause", "playpause.fill", C.green, "space"), k("Tiến", "forward.fill", C.neutral, "l"),
-            k("Cắt", "scissors", C.red, "k", .command), k("Marker", "bookmark.fill", C.amber, "m"), k("Save", "square.and.arrow.down.fill", C.green, "s", .command),
-            k("In", "arrow.right.to.line", C.blue, "i"), k("Out", "arrow.left.to.line", C.blue, "o"), k("Export", "square.and.arrow.up.fill", C.green, "m", .command),
+            k("Export", "square.and.arrow.up.fill", C.green, "m", .command), k("Phóng panel", "arrow.up.left.and.arrow.down.right", C.neutral, "`"),
+            k("Save", "square.and.arrow.down.fill", C.green, "s", .command),
             k("Selection", "cursorarrow", C.neutral, "v"), k("Razor", "line.diagonal", C.neutral, "c"), k("Ripple", "arrow.left.and.right", C.neutral, "b"),
-            k("Undo", "arrow.uturn.backward", C.neutral, "z", .command), k("Redo", "arrow.uturn.forward", C.neutral, "z", [.command, .shift]),
-            k("Phóng panel", "arrow.up.left.and.arrow.down.right", C.purple, "`"),
+            k("Undo", "arrow.uturn.backward", C.amber, "z", .command), k("Marker", "bookmark.fill", C.teal, "m"), k("Redo", "arrow.uturn.forward", C.amber, "z", [.command, .shift]),
+            k("In", "arrow.right.to.line", C.blue, "i"), k("Cắt", "scissors", C.red, "k", .command), k("Out", "arrow.left.to.line", C.blue, "o"),
+            k("Lùi", "backward.fill", C.neutral, "j"), k("Play/Pause", "playpause.fill", C.green, "space"), k("Tiến", "forward.fill", C.neutral, "l"),
         ])], linkedApp: "com.adobe.PremierePro")
     }
 
     static func system() -> Profile {
         Profile(name: "SYSTEM CONTROL", symbol: "macstudio.fill", accent: "#5AD17A", pages: [page("Mac", [
-            b("Âm lượng −", "speaker.wave.1.fill", C.blue, .system(.volumeDown)), b("Tắt tiếng", "speaker.slash.fill", C.red, .system(.mute)),
-            b("Âm lượng +", "speaker.wave.3.fill", C.blue, .system(.volumeUp)),
-            b("Bài trước", "backward.end.fill", C.pink, .system(.previousTrack)), b("Phát/Dừng", "playpause.fill", C.pink, .system(.playPause)),
-            b("Bài sau", "forward.end.fill", C.pink, .system(.nextTrack)),
+            b("Dọn thùng rác", "trash.fill", C.red, .system(.emptyTrash)), b("Ngủ", "moon.fill", C.amber, .system(.sleep)),
+            b("Khoá máy", "lock.fill", C.amber, .system(.lockScreen)),
+            b("Activity Monitor", "waveform.path.ecg", C.neutral, .system(.activityMonitor)), b("Cài đặt", "gearshape.fill", C.neutral, .system(.systemSettings)),
+            b("Finder", "folder.fill", C.neutral, .system(.finder)),
             b("Chụp màn hình", "camera.viewfinder", C.green, .system(.screenshotFull)), b("Chụp vùng", "crop", C.green, .system(.screenshotArea)),
             b("Tuỳ chọn chụp", "rectangle.dashed.badge.record", C.green, .system(.screenshotPanel)),
-            b("Finder", "folder.fill", C.neutral, .system(.finder)), b("Activity Monitor", "waveform.path.ecg", C.neutral, .system(.activityMonitor)),
-            b("Cài đặt", "gearshape.fill", C.neutral, .system(.systemSettings)),
-            b("Khoá máy", "lock.fill", C.amber, .system(.lockScreen)), b("Ngủ", "moon.fill", C.amber, .system(.sleep)),
-            b("Dọn thùng rác", "trash.fill", C.red, .system(.emptyTrash)),
+            b("Bài trước", "backward.end.fill", C.pink, .system(.previousTrack)), b("Phát/Dừng", "playpause.fill", C.pink, .system(.playPause)),
+            b("Bài sau", "forward.end.fill", C.pink, .system(.nextTrack)),
+            b("Âm lượng −", "speaker.wave.1.fill", C.blue, .system(.volumeDown)), b("Tắt tiếng", "speaker.slash.fill", C.red, .system(.mute)),
+            b("Âm lượng +", "speaker.wave.3.fill", C.blue, .system(.volumeUp)),
         ])])
     }
 
@@ -205,21 +197,22 @@ public enum SampleProfiles {
     }
 
     static func daily() -> Profile {
-        Profile(name: "DAILY WORK", symbol: "briefcase.fill", accent: "#4C8DFF", pages: [page("Hằng ngày", [
-            k("Copy", "doc.on.doc.fill", C.neutral, "c", .command), k("Paste", "doc.on.clipboard.fill", C.neutral, "v", .command),
-            k("Undo", "arrow.uturn.backward", C.neutral, "z", .command),
-            app("Chrome", "globe", C.blue, "com.google.Chrome"), app("Notion", "note.text", C.neutral, "notion.id"), app("Zalo", "message.fill", C.blue, "com.vng.zalo"),
-            app("Telegram", "paperplane.fill", C.teal, "ru.keepcoder.Telegram"),
-            b("Web làm việc", "safari.fill", C.purple, .web(WebAction(["https://mail.google.com", "https://calendar.google.com"]))),
-            k("Spotlight", "magnifyingglass", C.neutral, "space", .command),
+        let phrases = Folder(name: "Mẫu câu", pages: [page("", [
             b("Chào (VN)", "text.bubble.fill", C.green, .text(TextAction("Chào anh/chị, em đã nhận được thông tin. Em sẽ phản hồi sớm nhất ạ."))),
             b("Chào (JP)", "text.bubble.fill", C.green, .text(TextAction("お世話になっております。よろしくお願いいたします。"))),
             b("Chào (EN)", "text.bubble.fill", C.green, .text(TextAction("Hi, thank you for your message. I will get back to you shortly."))),
             b("Ngày hôm nay", "calendar", C.amber, .text(TextAction("{{date}}"))),
-            b("Mở ảnh PS", "wand.and.stars", C.pink, .app(AppAction(.open, bundleID: "com.adobe.Photoshop", name: "Photoshop")),
-              .wait(1000), .hotkey(Hotkey("o", .command))),
-            k("Đổi app", "square.on.square", C.neutral, "tab", .command),
         ])])
+        return Profile(name: "DAILY WORK", symbol: "briefcase.fill", accent: "#4C8DFF", pages: [page("Hằng ngày", [
+            b("Mail & lịch", "envelope.fill", C.purple, .web(WebAction(["https://mail.google.com", "https://calendar.google.com"]))),
+            app("Notion", "note.text", C.neutral, "notion.id"), b("Mẫu câu", "text.bubble.fill", C.green, .navigate(.openFolder(phrases.id))),
+            app("Zalo", "message.fill", C.blue, "com.vng.zalo"), app("Telegram", "paperplane.fill", C.blue, "ru.keepcoder.Telegram"), app("Chrome", "globe", C.blue, "com.google.Chrome"),
+            app("Claude", "sparkles", C.teal, "com.anthropic.claudefordesktop"), app("ChatGPT", "bubble.left.and.bubble.right.fill", C.teal, "com.openai.codex"),
+            b("Finder", "folder.fill", C.neutral, .system(.finder)),
+            k("Spotlight", "magnifyingglass", C.neutral, "space", .command), b("Chụp vùng", "crop", C.green, .system(.screenshotArea)),
+            k("Đổi app", "square.on.square", C.neutral, "tab", .command),
+            k("Copy", "doc.on.doc.fill", C.neutral, "c", .command), k("Undo", "arrow.uturn.backward", C.amber, "z", .command), k("Paste", "doc.on.clipboard.fill", C.neutral, "v", .command),
+        ])], folders: [phrases])
     }
 
     static func custom() -> Profile { Profile(name: "CUSTOM", symbol: "star.fill", accent: "#F25C8A") }

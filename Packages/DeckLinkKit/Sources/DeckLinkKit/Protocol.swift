@@ -108,10 +108,34 @@ public struct AppInfo: Codable, Identifiable, Equatable, Sendable {
     /// Có hiện trên Dock hay không, và có đang ở phía trước không. nil khi Mac dùng bản cũ chưa gửi thông tin này.
     public var inDock: Bool?
     public var front: Bool?
+    /// Số lần dùng và lần dùng gần nhất do macOS ghi lại.
+    public var uses: Int?
+    public var lastUsed: Double?
     public var id: String { path }
     public init(bundleID: String, name: String, path: String, running: Bool, inDock: Bool? = nil, front: Bool? = nil) {
         self.bundleID = bundleID; self.name = name; self.path = path; self.running = running
         self.inDock = inDock; self.front = front
+    }
+}
+
+/// Một mục menu có phím tắt trong ứng dụng đang mở.
+public struct MenuItem: Codable, Identifiable, Equatable, Sendable {
+    public var path: [String]
+    public var hotkey: Hotkey
+    public var enabled: Bool
+    public var id: String { path.joined(separator: "\u{1F}") }
+    public var title: String { path.last ?? "" }
+    public init(path: [String], hotkey: Hotkey, enabled: Bool) { self.path = path; self.hotkey = hotkey; self.enabled = enabled }
+}
+
+public struct AppMenu: Codable, Equatable, Sendable {
+    public var bundleID: String
+    public var name: String
+    public var path: String
+    public var items: [MenuItem]
+    public var problem: String?
+    public init(bundleID: String, name: String, path: String, items: [MenuItem], problem: String? = nil) {
+        self.bundleID = bundleID; self.name = name; self.path = path; self.items = items; self.problem = problem
     }
 }
 
@@ -182,6 +206,11 @@ public enum ClientMessage: Codable, Sendable {
     /// Dán ảnh vào ứng dụng đang ở phía trước.
     case pasteImage(id: UUID, data: Data, issuedAt: Double)
     case macInfo
+    case brains
+    case chat(ChatRequest)
+    case chatStop(UUID)
+    case readMenu
+    case pressMenu(MenuItem, app: String, issuedAt: Double)
     case screen(ScreenCommand)
     case ping(Double)
 }
@@ -201,6 +230,10 @@ public enum ServerMessage: Codable, Sendable {
     case backups([BackupInfo])
     case notice(String)
     case macInfo(MacInfo)
+    case brains([BrainStatus])
+    case chat(UUID, ChatEvent)
+    case menu(AppMenu?)
+    case menuPressed(String, problem: String?)
     case screen(ScreenUpdate)
     case pong(Double, serverTime: Double)
 }

@@ -90,6 +90,22 @@ final class ModelTests: XCTestCase {
         }
     }
 
+    func testAssistantTextTools() {
+        var s = SentenceSplitter()
+        XCTAssertEqual(s.add("Ngoài trời 6.5 độ. Bạn nhớ"), ["Ngoài trời 6.5 độ."])
+        XCTAssertEqual(s.add(" mặc ấm nhé! "), ["Bạn nhớ mặc ấm nhé!"])
+        XCTAssertNil(s.finish())
+        XCTAssertFalse(EchoFilter.isInterruption("ngoài trời đang sáu", whileSaying: "Ngoài trời đang sáu độ, bạn nhớ mặc ấm"))
+        XCTAssertTrue(EchoFilter.isInterruption("thôi mở photoshop đi", whileSaying: "Ngoài trời đang sáu độ, bạn nhớ mặc ấm"))
+    }
+
+    func testRedesignOnlyTouchesUneditedProfiles() {
+        var p = SampleProfiles.daily(); p.version = 1; p.pages = []
+        XCTAssertEqual(SampleProfiles.redesigned(p)?.id, p.id); XCTAssertEqual(SampleProfiles.redesigned(p)?.pages.count, 1)
+        p.version = 2
+        XCTAssertNil(SampleProfiles.redesigned(p))
+    }
+
     func testDictationKeepsTextAcrossPauses() {
         var t = DictationText()
         for s in ["xin", "xin chào", "Xin chào các bạn"] { t.update(s) }

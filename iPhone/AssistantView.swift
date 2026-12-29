@@ -10,13 +10,25 @@ struct AssistantView: View {
     @State private var oldMac = false
     private static let vi = Locale(identifier: "vi_VN")
 
+    let talk: Conversation
+    @AppStorage("brain") private var chosen = ""
+    @State private var typing = ""
+    @State private var keyboard: CGFloat = 0
+    @FocusState private var typingFocus: Bool
+
+    private var ready: [Brain] { client.brains.filter(\.ready).map(\.brain) }
+    /// Claude thông minh hơn nên được dùng trước nếu Mac đã đăng nhập; không thì dùng mô hình chạy trên Mac.
+    private var brain: Brain { Brain(rawValue: chosen).flatMap { ready.contains($0) ? $0 : nil } ?? (ready.contains(.claude) ? .claude : .local) }
+
     var body: some View {
         GeometryReader { g in
             let wide = g.size.width > g.size.height
-            ScrollView {
-                if wide {
-                    HStack(alignment: .top, spacing: 14) { VStack(spacing: 14) { clock; claude }; VStack(spacing: 14) { usage; mac } }.padding(16)
-                } else { VStack(spacing: 14) { clock; claude; usage; mac }.padding(16) }
+            if talk.isOn || !talk.turns.isEmpty { chat(wide) } else {
+                ScrollView {
+                    if wide {
+                        HStack(alignment: .top, spacing: 14) { VStack(spacing: 14) { clock; hello }; VStack(spacing: 14) { claude; usage; mac } }.padding(16)
+                    } else { VStack(spacing: 14) { clock; hello; claude; usage; mac }.padding(16) }
+                }
             }
         }
         .task(id: phase) {
@@ -25,6 +37,8 @@ struct AssistantView: View {
         }
         .task(id: client.isOnline && phase == .active) {
             guard client.isOnline, phase == .active else { return }
+            client.requestBrains()
+            if client.apps.isEmpty { client.requestApps() }
             let t = Date()
             while !Task.isCancelled {
                 client.requestMacInfo()
@@ -32,7 +46,121 @@ struct AssistantView: View {
                 oldMac = client.macInfo == nil && Date().timeIntervalSince(t) > 5
             }
         }
+        .onAppear { talk.context = { context() } }
+        .onChange(of: brain, initial: true) { _, b in talk.brain = b }
         .fullScreenCover(isPresented: $showClaude) { ClaudeScreenView() }
+    }
+
+    // MARK: Trò chuyện
+
+    private var blocked: String? {
+        if let m = missing { return m }
+        if client.brains.isEmpty { return "Đang chuẩn bị trợ lý trên Mac…" }
+        if ready.isEmpty { return client.brains.map(\.detail).joined(separator: " ") }
+        return nil
+    }
+
+    private var hello: some View {
+        VStack(spacing: 14) {
+            Button { begin() } label: { Orb(phase: .off).frame(width: 150, height: 150) }.buttonStyle(PressStyle()).disabled(blocked != nil).opacity(blocked == nil ? 1 : 0.4)
+                .accessibilityLabel("Bắt đầu nói chuyện").accessibilityIdentifier("talk")
+            Text(greeting).font(.system(size: 21, weight: .bold))
+            Text(blocked ?? "Chạm rồi cứ nói bình thường. Mình trả lời xong sẽ tự nghe tiếp.").font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
+            if let p = talk.problem { Text(p).font(.system(size: 13)).foregroundStyle(.orange).multilineTextAlignment(.center) }
+            if client.brains.count > 1 {
+                Menu {
+                    ForEach(client.brains, id: \.brain) { b in
+                        Button { chosen = b.brain.rawValue } label: { Label("\(b.brain.title)\(b.ready ? "" : " · " + b.detail)", systemImage: b.brain == brain ? "checkmark" : "circle") }.disabled(!b.ready)
+                    }
+                } label: { Label(brain.title, systemImage: "brain").font(.system(size: 12, weight: .semibold)) }
+            }
+        }.padding(.vertical, 10).frame(maxWidth: .infinity)
+    }
+    private var greeting: String {
+        switch Calendar.current.component(.hour, from: Date()) { case 4..<11: "Chào buổi sáng"; case 11..<14: "Chào buổi trưa"; case 14..<18: "Chào buổi chiều"; default: "Chào buổi tối" }
+    }
+
+    private func begin() { Haptics.press(); Task { await talk.start() } }
+
+    private func chat(_ wide: Bool) -> some View {
+        VStack(spacing: 10) {
+            ScrollViewReader { p in
+                ScrollView {
+                    VStack(spacing: 10) {
+                        ForEach(talk.turns) { bubble($0) }
+                        if !talk.heard.isEmpty { bubble(.init(mine: true, text: talk.heard)).opacity(0.6) }
+                        if let m = talk.problem { Text(m).font(.system(size: 13)).foregroundStyle(.orange) }
+                        Color.clear.frame(height: 1).id("end")
+                    }.padding(.horizontal, 16).padding(.top, 16)
+                }
+                .onChange(of: talk.turns) { withAnimation { p.scrollTo("end") } }
+                .onChange(of: talk.heard) { p.scrollTo("end") }
+            }
+            if let a = talk.asking {
+                VStack(spacing: 10) {
+                    Text(a.title).font(.system(size: 16, weight: .bold))
+                    HStack { Button("Không") { talk.answer(false) }.buttonStyle(.bordered); Button("Đồng ý") { talk.answer(true) }.buttonStyle(.borderedProminent).accessibilityIdentifier("agree") }
+                }.padding(14).frame(maxWidth: .infinity).background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.horizontal, 16)
+            }
+            Button { if talk.isOn { talk.tapped() } else { begin() } } label: { Orb(phase: talk.phase).frame(width: wide ? 60 : 96, height: wide ? 60 : 96) }.buttonStyle(PressStyle()).accessibilityLabel(status)
+            Text(status).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.75)).accessibilityIdentifier("talk-status")
+            HStack(spacing: 10) {
+                if talk.isOn {
+                    TextField("Hoặc gõ ở đây", text: $typing).focused($typingFocus).padding(11).background(Theme.surface, in: Capsule()).submitLabel(.send)
+                        .onSubmit { talk.say(typing); typing = "" }.accessibilityIdentifier("talk-text")
+                    if talk.speaks { round(talk.muted ? "mic.slash.fill" : "mic.fill", talk.muted ? "Bật mic" : "Tắt mic") { talk.toggleMute() } }
+                    round("xmark", "Kết thúc", .red) { talk.stop() }
+                } else {
+                    Button("Về trang trợ lý") { talk.clear() }.buttonStyle(.bordered).accessibilityIdentifier("talk-home")
+                }
+            }.padding(.horizontal, 16).padding(.bottom, 6)
+        }
+        // DeckView bỏ qua vùng bàn phím, nên chỗ này tự nhường chỗ (trừ thanh tab đã nằm dưới).
+        .padding(.bottom, max(0, keyboard - (wide ? 36 : 84)))
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            guard let f = n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            withAnimation(.easeOut(duration: 0.25)) { keyboard = max(0, UIScreen.main.bounds.height - f.minY) }
+        }
+    }
+    private var status: String {
+        if talk.muted { return "Mic đang tắt" }
+        return switch talk.phase {
+        case .off: "Mic đã tắt. Chạm để nói tiếp"
+        case .starting: "Đang mở mic…"
+        case .listening: talk.speaks ? "Mic đang bật, mình đang nghe" : "Gõ để trò chuyện"
+        case .thinking: "Đang nghĩ…"
+        case .speaking: "Đang nói. Cứ nói chen vào nếu muốn"
+        }
+    }
+    private func round(_ icon: String, _ label: String, _ c: Color = .white, _ act: @escaping () -> Void) -> some View {
+        Button { Haptics.press(); act() } label: { Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(c).frame(width: 44, height: 44).background(Theme.surface, in: Circle()) }.accessibilityLabel(label)
+    }
+    private func bubble(_ t: Conversation.Turn) -> some View {
+        HStack {
+            if t.mine { Spacer(minLength: 50) }
+            if t.note { Label(t.text, systemImage: "bolt.fill").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.6)) }
+            else { Text(t.text).font(.system(size: 17)).padding(.horizontal, 14).padding(.vertical, 10).background(t.mine ? AnyShapeStyle(Theme.accent.opacity(0.55)) : AnyShapeStyle(Theme.surface), in: RoundedRectangle(cornerRadius: 18, style: .continuous)) }
+            if !t.mine { Spacer(minLength: 30) }
+        }.accessibilityElement(children: .combine).accessibilityIdentifier(t.mine ? "said" : t.note ? "did" : "replied")
+    }
+
+    /// Những gì trợ lý được biết tại lúc hỏi. Chỉ có số liệu thật đang hiện trên màn hình.
+    private func context() -> String {
+        var l = ["Bây giờ là " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Self.vi))]
+        if let w = weather.now { l.append("Thời tiết ngoài trời\(weather.place.map { " ở " + $0 } ?? ""): \(Int(w.temperature.rounded())) độ, cảm giác như \(Int(w.feels.rounded())) độ, \(Weather.look(w.code, day: w.day).0.lowercased())\(w.high.map { ", cao nhất \(Int($0.rounded())) độ" } ?? "")\(w.low.map { ", thấp nhất \(Int($0.rounded())) độ" } ?? "")") }
+        else { l.append("Thời tiết: chưa có số liệu") }
+        if let i = client.macInfo {
+            l.append("Mac: CPU \(Int(i.cpuPercent ?? 0))%, bộ nhớ \(Int(i.memoryPercent ?? 0))%\(i.chipTemperature.map { ", chip \(Int($0)) độ" } ?? "")")
+            let now = Date().timeIntervalSince1970
+            for s in ["Claude", "Codex"] where !i.usage.contains(where: { $0.service == s && !$0.isExpired(now: now) }) { l.append("Lưu lượng \(s): chưa có số mới") }
+            l.append("Lưu lượng chat của ChatGPT: không có số liệu")
+            for u in i.usage where !u.isExpired(now: now) { l.append("Lưu lượng \(u.service) chu kỳ \(u.windowMinutes / 60) giờ: còn \(Int(100 - u.usedPercent))%, đo lúc \(day(u.measuredAt))") }
+        }
+        if let f = client.apps.first(where: { client.isFront($0) }) { l.append("Ứng dụng phía trước: \(f.name)") }
+        l.append("Đang mở: " + client.runningApps.map(\.name).joined(separator: ", "))
+        l.append("Ứng dụng hay dùng: " + client.frequentApps.prefix(25).map(\.name).joined(separator: ", "))
+        if let p = client.config.profile(client.view.profileID) { l.append("Nút trên deck \(p.name): " + p.allButtons.map(\.title).joined(separator: ", ")) }
+        return l.joined(separator: "\n")
     }
 
     private func card<C: View>(@ViewBuilder _ c: () -> C) -> some View {
@@ -152,6 +280,32 @@ struct AssistantView: View {
     private func stat(_ t: String, _ v: String?) -> some View {
         VStack(spacing: 3) { Text(v ?? "—").font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit(); Text(t).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.65)) }
             .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+    }
+}
+
+/// Quả cầu trợ lý: màu và nhịp cho biết đang nghe, nghĩ hay nói.
+struct Orb: View {
+    let phase: Conversation.Phase
+    @Environment(\.accessibilityReduceMotion) private var still
+    private var colors: [Color] {
+        switch phase {
+        case .listening: [.green, .teal, .cyan]
+        case .thinking, .starting: [.orange, .pink, .purple]
+        case .speaking: [.cyan, .blue, .purple]
+        case .off: [Theme.accent, .purple, .cyan]
+        }
+    }
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || phase == .off)) { c in
+            let t = c.date.timeIntervalSinceReferenceDate, speed = phase == .speaking ? 5.0 : phase == .thinking ? 3.2 : 1.8
+            let beat = still || phase == .off ? 0 : sin(t * speed) * (phase == .speaking ? 0.07 : 0.035)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [colors[0].opacity(0.45), .clear], center: .center, startRadius: 10, endRadius: 90)).scaleEffect(1.25 + beat * 2)
+                Circle().fill(AngularGradient(colors: colors + [colors[0]], center: .center, angle: .radians(still || phase == .off ? 0 : t * speed / 3))).blur(radius: 9).clipShape(Circle())
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.55), .clear], center: .init(x: 0.35, y: 0.28), startRadius: 0, endRadius: 46))
+                Image(systemName: phase == .listening ? "waveform" : phase == .off ? "mic.fill" : "sparkles").font(.system(size: 26, weight: .semibold)).foregroundStyle(.white)
+            }.scaleEffect(0.86 + beat)
+        }
     }
 }
 

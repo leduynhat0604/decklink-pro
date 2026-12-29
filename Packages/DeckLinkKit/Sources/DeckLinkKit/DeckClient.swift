@@ -48,6 +48,9 @@ public final class DeckClient {
     public private(set) var backups: [BackupInfo] = []
     public private(set) var recording = false
     public private(set) var macInfo: MacInfo?
+    public private(set) var brains: [BrainStatus] = []
+    public private(set) var menu: AppMenu?
+    public private(set) var menuLoaded = false
     public private(set) var screenFrame: Data?
     public private(set) var screenProblem: String?
     public private(set) var assetsRevision = 0
@@ -61,6 +64,8 @@ public final class DeckClient {
 
     @ObservationIgnored public var onNavigate: ((Navigation) -> Void)?
     @ObservationIgnored public var onRunFinished: ((Bool) -> Void)?
+    @ObservationIgnored public var onChat: ((UUID, ChatEvent) -> Void)?
+    @ObservationIgnored private var waiters: [UUID: (RunState) -> Void] = [:]
     @ObservationIgnored public var onFrontApp: ((String) -> Void)?
     @ObservationIgnored private var nearby: [DiscoveredMac] = []
     @ObservationIgnored private var nearbyDirect: [DiscoveredMac] = []
@@ -592,6 +597,7 @@ public final class DeckClient {
             runs[owner] = s.state
             if s.state.isFinal {
                 runOwner[s.id] = nil
+                waiters.removeValue(forKey: owner)?(s.state)
                 if case .failed(let m) = s.state { toast = m; log("Lỗi: \(m)"); onRunFinished?(false) }
                 if case .done = s.state { onRunFinished?(true) }
                 clearLater(owner, s.state)
@@ -614,6 +620,10 @@ public final class DeckClient {
             onRecorded = nil
         case .backups(let b): backups = b
         case .macInfo(let i): macInfo = i
+        case .brains(let b): brains = b
+        case .chat(let id, let e): onChat?(id, e)
+        case .menu(let m): menu = m; menuLoaded = true
+        case .menuPressed(_, let problem): if let problem { toast = problem; requestMenu() }
         case .screen(let u):
             switch u {
             case .frame(let d): screenFrame = d; screenProblem = nil; send(.screen(.received))
@@ -706,6 +716,40 @@ public final class DeckClient {
         return test(DeckButton(title: a.name, actions: [step]), profileID: p, confirmed: false)
     }
     public func requestIcon(_ path: String) { if appIcons[path] == nil { send(.appIcon(path: path)) } }
+    public func requestBrains() { send(.brains) }
+    public func chat(_ r: ChatRequest) -> Bool { guard isOnline else { return false }; send(.chat(r)); return true }
+    public func stopChat(_ id: UUID) { send(.chatStop(id)) }
+
+    /// Chạy một nút và chờ kết quả thật từ Mac. Trả về nil khi thành công, ngược lại là lý do.
+    public func perform(_ b: DeckButton, in owner: UUID? = nil, confirmed: Bool = false) async -> String? {
+        guard isOnline else { return "Mac đang ngoại tuyến" }
+        return await withCheckedContinuation { c in
+            var done = false
+            @MainActor func finish(_ s: String?) { if !done { done = true; waiters[b.id] = nil; c.resume(returning: s) } }
+            waiters[b.id] = { s in
+                switch s {
+                case .done: finish(nil)
+                case .failed(let m): finish(m)
+                default: finish("Lệnh đã bị huỷ")
+                }
+            }
+            let sent = if let owner { press(b, gesture: .tap, confirmed: confirmed, in: owner) } else { anyProfile.map { test(b, profileID: $0, confirmed: confirmed) } ?? false }
+            if !sent { finish("Không gửi được lệnh") }
+            Task { try? await Task.sleep(for: .seconds(12)); finish("Mac không báo kết quả") }
+        }
+    }
+
+    /// Mọi ứng dụng cài trên Mac, hay dùng gần đây xếp trước.
+    public var frequentApps: [AppInfo] {
+        let recent = Date().timeIntervalSince1970 - 30 * 86400
+        return apps.filter { ($0.uses ?? 0) > 0 && ($0.lastUsed ?? 0) > recent && $0.bundleID != "com.duynhat.decklink.agent" }
+            .sorted { ($0.uses ?? 0, $0.lastUsed ?? 0) > ($1.uses ?? 0, $1.lastUsed ?? 0) }
+    }
+    public func requestMenu() { menuLoaded = false; send(.readMenu) }
+    public func pressMenu(_ i: MenuItem, in app: String) {
+        guard isOnline else { toast = "Đang ngoại tuyến. Lệnh không được gửi."; return }
+        send(.pressMenu(i, app: app, issuedAt: serverNow))
+    }
     public func requestMacInfo() { send(.macInfo) }
     public func screen(_ c: ScreenCommand) {
         if c == .stop { screenFrame = nil; screenProblem = nil }

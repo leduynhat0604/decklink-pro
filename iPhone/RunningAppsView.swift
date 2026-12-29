@@ -1,12 +1,13 @@
 import DeckLinkKit
 import SwiftUI
 
-/// Các ứng dụng đang mở trên Mac, giống những biểu tượng có dấu chấm trên Dock. Chạm để chuyển sang.
+/// Mọi ứng dụng cài trên Mac: đang mở, hay dùng, rồi tất cả. Danh sách do Mac gửi nên app mới cài tự hiện ra. Chạm để mở hoặc chuyển sang.
 struct RunningAppsView: View {
     @Environment(DeckClient.self) private var client
     @Environment(\.scenePhase) private var phase
     /// Ứng dụng vừa chạm, tô sáng ngay trong lúc chờ Mac báo lại.
     @State private var tapped: String?
+    @State private var query = ""
 
     private var watching: Bool { client.isOnline && phase == .active }
 
@@ -15,7 +16,7 @@ struct RunningAppsView: View {
         Group {
             if !client.isOnline {
                 ContentUnavailableView("Chưa kết nối Mac", systemImage: "wifi.slash", description: Text("Danh sách ứng dụng đang mở được lấy trực tiếp từ Mac."))
-            } else if apps.isEmpty {
+            } else if client.apps.isEmpty {
                 ProgressView("Đang lấy danh sách từ Mac…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else { grid(apps) }
         }
@@ -31,13 +32,31 @@ struct RunningAppsView: View {
         GeometryReader { g in
             let wide = g.size.width > g.size.height, cols = wide ? 6 : 3, gap: CGFloat = 12
             let w = floor((g.size.width - 40 - gap * CGFloat(cols - 1)) / CGFloat(cols))
+            let found = client.apps.filter { $0.name.localizedStandardContains(query) || $0.bundleID.localizedStandardContains(query) }
+            let often = client.frequentApps.filter { !$0.running }.prefix(cols * 3)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Đang mở trên Mac").font(.system(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: gap), count: cols), spacing: gap) {
-                        ForEach(apps) { a in tile(a, on: tapped.map { $0 == a.path } ?? client.isFront(a), w: w) }
-                    }
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Tìm trong \(client.apps.count) ứng dụng", text: $query).autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityIdentifier("app-search")
+                        if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }.foregroundStyle(.secondary).accessibilityLabel("Xoá") }
+                    }.padding(12).background(Theme.surface, in: Capsule())
+                    if query.isEmpty {
+                        section("Đang mở", apps, w, cols, gap)
+                        section("Hay dùng", Array(often), w, cols, gap)
+                        section("Tất cả", client.apps, w, cols, gap)
+                    } else if found.isEmpty { Text("Không có ứng dụng nào khớp.").foregroundStyle(.secondary) }
+                    else { section("Kết quả", found, w, cols, gap) }
                 }.padding(20)
+            }.scrollDismissesKeyboard(.immediately)
+        }
+    }
+
+    @ViewBuilder private func section(_ t: String, _ list: [AppInfo], _ w: CGFloat, _ cols: Int, _ gap: CGFloat) -> some View {
+        if !list.isEmpty {
+            Text(t).font(.system(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: gap), count: cols), spacing: gap) {
+                ForEach(list) { a in tile(a, on: tapped.map { $0 == a.path } ?? client.isFront(a), w: w).id(t + a.path) }
             }
         }
     }

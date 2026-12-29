@@ -14,11 +14,13 @@ struct DeckView: View {
     @State private var newName = ""
 
     @State private var tab = Tab.deck
+    @State private var talk: Conversation?
+    @Environment(\.scenePhase) private var phase
 
     enum SheetKind: String, Identifiable { case profileSettings; var id: String { rawValue } }
     enum Tab: String, CaseIterable {
         case deck, assistant, running, profiles, favorites, settings
-        var title: String { switch self { case .deck: "Deck"; case .assistant: "Trợ lý"; case .running: "Đang mở"; case .profiles: "Profile"; case .favorites: "Yêu thích"; case .settings: "Cài đặt" } }
+        var title: String { switch self { case .deck: "Deck"; case .assistant: "Trợ lý"; case .running: "Ứng dụng"; case .profiles: "Profile"; case .favorites: "Yêu thích"; case .settings: "Cài đặt" } }
         var icon: String { switch self { case .deck: "square.grid.2x2.fill"; case .assistant: "sparkles"; case .running: "macwindow.on.rectangle"; case .profiles: "square.stack.fill"; case .favorites: "star.fill"; case .settings: "gearshape.fill" } }
     }
 
@@ -32,7 +34,7 @@ struct DeckView: View {
                 Group {
                     switch tab {
                     case .deck: deck(wide: wide)
-                    case .assistant: AssistantView()
+                    case .assistant: if let talk { AssistantView(talk: talk) }
                     case .running: RunningAppsView()
                     case .profiles: ProfilesView { select($0); tab = .deck }
                     case .favorites: FavoritesView { b, long, owner in run(b, long: long, owner: owner) }
@@ -69,12 +71,18 @@ struct DeckView: View {
             Button("Huỷ", role: .cancel) {}
             Button("Lưu") { if let r = renaming { editPages { if let i = $0.firstIndex(where: { $0.id == r.id }) { $0[i].name = newName } } } }
         }
+        .onChange(of: SiriRequest.shared.talk, initial: true) { siri() }
+        .onChange(of: client.isOnline) { siri() }
+        .onChange(of: tab) { _, t in if t != .assistant { talk?.stop() } }
+        .onChange(of: phase) { _, p in if p == .background { talk?.stop() } }
         .onAppear {
+            if talk == nil { talk = Conversation(client) }
             client.onNavigate = { navigate($0) }
             client.onRunFinished = { Haptics.result($0) }
             client.onFrontApp = { switchTo(app: $0) }
         }
-        .onChange(of: client.isOnline, initial: true) { _, on in if on { addTabsProfileOnce() } }
+        .onChange(of: client.isOnline, initial: true) { _, on in if on { addTabsProfileOnce(); client.requestApps() } }
+        .onChange(of: client.apps.isEmpty) { redesignOnce() }
     }
 
     @ViewBuilder private func deck(wide: Bool) -> some View {
@@ -386,6 +394,28 @@ struct DeckView: View {
     // MARK: Hành vi
 
     /// Cấu hình có từ trước chưa có profile TAB: thêm đúng một lần. Người dùng xoá đi thì không tự thêm lại.
+    /// Siri gọi: vào thẳng cuộc trò chuyện, chờ Mac nối xong nếu cần.
+    private func siri() {
+        guard SiriRequest.shared.talk else { return }
+        if talk == nil { talk = Conversation(client) }
+        tab = .assistant
+        guard client.isOnline else { return }
+        SiriRequest.shared.talk = false
+        Task { try? await Task.sleep(for: .milliseconds(600)); await talk?.start() }
+    }
+
+    /// Một lần duy nhất: xếp lại các profile mẫu chưa từng sửa. Mac sao lưu trước, và profile đã sửa thì giữ nguyên.
+    private func redesignOnce() {
+        let d = UserDefaults.standard, key = "redesigned2026"
+        guard client.isOnline, !client.apps.isEmpty, !d.bool(forKey: key), !client.config.profiles.isEmpty else { return }
+        d.set(true, forKey: key)
+        client.makeBackup()
+        let old = client.config.profiles
+        old.compactMap(SampleProfiles.redesigned).forEach { client.update($0) }
+        for p in old where SampleProfiles.isUnusedLightroom(p, installed: client.apps) { client.deleteProfile(p.id) }
+        client.view = client.view.validated(in: client.config)
+    }
+
     private func addTabsProfileOnce() {
         let d = UserDefaults.standard, key = "addedTabsProfile"
         guard !d.bool(forKey: key), !client.config.profiles.isEmpty else { return }

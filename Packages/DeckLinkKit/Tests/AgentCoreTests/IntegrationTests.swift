@@ -140,6 +140,28 @@ final class IntegrationTests: XCTestCase {
         try await until("có số liệu Mac") { (c.macInfo?.memoryPercent ?? 0) > 1 }
     }
 
+    /// Lệnh claude giả: kiểm tra cách đọc luồng trả lời, tách công cụ và báo lỗi đăng nhập.
+    func testChatThroughClaudeCommand() async throws {
+        let f = dir.appendingPathComponent("claude")
+        func fake(_ lines: [String]) throws {
+            try Data(("#!/bin/sh\ncat <<'EOF'\n" + lines.joined(separator: "\n") + "\nEOF\n").utf8).write(to: f)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f.path)
+        }
+        func delta(_ t: String) -> String { #"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"\#(t)"}}}"# }
+        try fake([delta("Để mình mở nhé. ["), delta("[open_app|Photo"), delta("shop]]"), #"{"type":"result","is_error":false,"result":""}"#])
+        server.brain = AssistantBrain(claude: f)
+        let c = try await paired()
+        var got: [ChatEvent] = []
+        c.onChat = { _, e in got.append(e) }
+        XCTAssertTrue(c.chat(ChatRequest(brain: .claude, messages: [ChatMessage(.user, "Mở Photoshop")], context: "")))
+        try await until("xong") { got.last == .done }
+        XCTAssertEqual(got, [.text("Để mình mở nhé. "), .call(ToolCall(name: "open_app", argument: "Photoshop")), .done])
+        got = []
+        try fake([#"{"type":"result","is_error":true,"result":"Failed to authenticate"}"#])
+        _ = c.chat(ChatRequest(brain: .claude, messages: [ChatMessage(.user, "a")], context: ""))
+        try await until("báo lỗi") { got.last == .failed("Lệnh claude trên Mac chưa đăng nhập.") }
+    }
+
     func testSaysWhenMacAppIsClosed() async throws {
         let c = try await paired(), p = port
         server.stop()

@@ -221,7 +221,12 @@ public enum AppCatalog {
                 if u.pathExtension == "app" {
                     guard let b = Bundle(url: u), let id = b.bundleIdentifier else { continue }
                     let name = fm.displayName(atPath: u.path).replacingOccurrences(of: ".app", with: "")
-                    out[u.path] = AppInfo(bundleID: id, name: name, path: u.path, running: false)
+                    var a = AppInfo(bundleID: id, name: name, path: u.path, running: false)
+                    if let m = NSMetadataItem(url: u) {
+                        a.uses = m.value(forAttribute: "kMDItemUseCount") as? Int
+                        a.lastUsed = (m.value(forAttribute: "kMDItemLastUsedDate") as? Date)?.timeIntervalSince1970
+                    }
+                    out[u.path] = a
                 } else if depth > 0, u.pathExtension.isEmpty, (try? u.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
                     visit(u, depth - 1)
                 }

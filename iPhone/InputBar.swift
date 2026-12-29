@@ -8,6 +8,7 @@ struct InputBar: View {
     @Environment(DeckClient.self) private var client
     @State private var speaking = false
     @State private var shooting = false
+    @State private var shortcuts = false
 
     var body: some View {
         if case .offline(let why) = client.state, !compact { offline(why) } else { buttons }
@@ -27,12 +28,14 @@ struct InputBar: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             button("Nói", "mic.fill", "speak") { speaking = true }
+            button("Phím tắt", "command", "shortcuts") { shortcuts = true }
             button("Chụp", "camera.fill", "photo") {
                 if client.macStatus.canPasteImage == true { shooting = true }
                 else { client.toast = "Hãy thoát DeckLink Pro trên Mac rồi mở lại để dùng nút Chụp." }
             }
         }
         .padding(.horizontal, compact ? 0 : 14)
+        .sheet(isPresented: $shortcuts) { AppShortcutsView() }
         .sheet(isPresented: $speaking) { DictationView() }
         .fullScreenCover(isPresented: $shooting) {
             #if targetEnvironment(simulator)
@@ -50,7 +53,7 @@ struct InputBar: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.accent)
-                if !compact { Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white) }
+                if !compact { Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1).fixedSize() }
             }
             .frame(maxWidth: compact ? 46 : .infinity).frame(width: compact ? 46 : nil, height: compact ? 36 : 44)
             .background(Theme.surface, in: Capsule()).contentShape(Capsule())

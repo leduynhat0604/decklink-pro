@@ -70,3 +70,7 @@ iPhone 13 Pro thật, ép dùng riêng từng đường: Wi-Fi đạt, cáp USB 
 ## Tab Trợ lý (2026-12-29)
 
 Mô phỏng: giờ, thời tiết, số liệu Mac, lưu lượng đạt. Đọc tệp lưu lượng có kiểm thử tự động. Chưa thử: truyền cửa sổ Claude, chạm, cuộn, gõ vào Claude (cần quyền Ghi màn hình).
+
+## Ứng dụng, phím tắt, trợ lý nói chuyện (2026-12-29)
+
+Đạt trên mô phỏng với Mac thật: 137 ứng dụng, tìm kiếm, bố cục mới, trò chuyện bằng chữ và nhớ ngữ cảnh. Lệnh claude chỉ thử bằng lệnh giả. Chưa thử: giọng nói hai chiều, chen lời, Siri, đọc menu của app thật (cần bản Mac mới đang chạy với quyền Accessibility).
