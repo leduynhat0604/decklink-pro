@@ -439,6 +439,7 @@ public final class DeckClient {
             persistSoon()
             startHeartbeat()
             fetchMissingAssets()
+            importInbox()
             pushPending()
             if let f = w.status.frontApp { onFrontApp?(f) }
         case .config(let c):
@@ -633,6 +634,19 @@ public final class DeckClient {
         added.forEach { replica.upsert($0) }
         changed()
         return added
+    }
+
+    /// Nhập các tệp profile được chép sẵn vào thư mục `inbox` của app (từ máy phát triển), đặt ngay sau profile đầu tiên.
+    /// Gọi sau khi đã đồng bộ với Mac để không đè cấu hình.
+    private func importInbox() {
+        let dir = directory.appendingPathComponent("inbox")
+        for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] where f.pathExtension == "json" {
+            defer { try? FileManager.default.removeItem(at: f) }
+            guard let d = try? Data(contentsOf: f), let added = try? importArchive(d) else { log("Không nhập được \(f.lastPathComponent)"); continue }
+            let new = added.map(\.id), old = config.profiles.map(\.id).filter { !new.contains($0) }
+            reorderProfiles(Array(old.prefix(1)) + new + old.dropFirst())
+            log("Đã nhập \(added.map(\.name).joined(separator: ", "))")
+        }
     }
 
     // MARK: Lưu trữ
