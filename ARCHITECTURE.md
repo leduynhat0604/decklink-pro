@@ -34,3 +34,12 @@ Mac giữ bản chính, mỗi profile có số phiên bản. Sửa khi offline �
 
 ## Chạy action
 Các nút gửi phím và chữ chạy theo hàng đợi nên không xen vào nhau; việc chậm như HTTP không chặn nút khác. Phím được dịch theo bố cục bàn phím hiện tại (kể cả JIS). Khi gõ chữ, bộ gõ được tạm chuyển rồi trả lại.
+
+## Đèn RGB
+| Thành phần | Vai trò |
+|---|---|
+| `RGBGradientEngine`, `RGBSettings` (DeckLinkKit) | Vòng màu liền mạch, vị trí theo chu vi, tuỳ chọn; có kiểm thử |
+| `RGBBorder`, `RGBController` (iPhone) | Lớp Core Animation và lưu tuỳ chọn |
+| `NeonButton` (iPhone) | Màu nhấn, quầng sáng vẽ sẵn, hiệu ứng bấm |
+
+Màu là một gradient tròn có 72 điểm đặt cách đều theo chu vi; hoạt ảnh dịch màu từng điểm nên không có mối nối. Hình dải đèn và quầng sáng là mặt nạ vẽ một lần. Mọi khung hình do render server của iOS dựng, luồng chính không tham gia, nên không làm chậm lệnh gửi tới Mac. Hoạt ảnh bị gỡ khi app rời nền trước.

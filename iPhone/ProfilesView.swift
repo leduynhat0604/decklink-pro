@@ -34,17 +34,19 @@ extension View {
 
 struct ProfilesView: View {
     @Environment(DeckClient.self) private var client
-    @Environment(\.dismiss) private var dismiss
+    let select: (UUID) -> Void
     @State private var export: DeckArchive?
     @State private var importing = false
     @State private var deleting: Profile?
+    @State private var opened: UUID?
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     ForEach(client.config.profiles) { p in
-                        NavigationLink { ProfileSettingsView(id: p.id) } label: {
+                        HStack(spacing: 4) {
+                          Button { select(p.id) } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: p.symbol).foregroundStyle(.white).frame(width: 40, height: 40)
                                     .background(Color(hex: p.accent).opacity(0.5), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -52,7 +54,13 @@ struct ProfilesView: View {
                                     Text(p.name).font(.body.weight(.medium))
                                     Text("\(p.pages.count) trang · \(p.allButtons.count) nút").font(.caption).foregroundStyle(.secondary)
                                 }
-                            }
+                                Spacer(minLength: 0)
+                                if p.id == client.view.profileID { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                            }.contentShape(Rectangle())
+                          }
+                          .buttonStyle(.plain).accessibilityIdentifier("pick-\(p.name)")
+                          Button { opened = p.id } label: { Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44).contentShape(Rectangle()) }
+                            .buttonStyle(.borderless).accessibilityLabel("Cài đặt \(p.name)").accessibilityIdentifier("edit-\(p.name)")
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("Xoá", systemImage: "trash") { deleting = p }.tint(.red)
@@ -71,9 +79,9 @@ struct ProfilesView: View {
                     }
                 } footer: { Text("Giữ và kéo để đổi thứ tự.") }
             }
-            .navigationTitle("Profile")
+            .navigationDestination(item: $opened) { ProfileSettingsView(id: $0) }
+            .navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Xong") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         Button("Profile trống", systemImage: "plus") {

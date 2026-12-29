@@ -1,5 +1,13 @@
 # Lịch sử thay đổi
 
+## Giao diện RGB Neon (2026-12-29)
+- Viền đèn RGB chạy theo đúng chu vi màn hình, vòng quanh tai thỏ, đúng cả khi xoay ngang hai chiều.
+- Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.
+- Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
+- Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
+- iPhone ưu tiên Wi-Fi khi đang cắm cáp, không lưu địa chỉ mạng USB.
+- App Mac mở cửa sổ khi bấm vào, không chạy hai bản cùng lúc.
+
 ## 1.0.0, bản thử (2026-12-29)
 - Bản đầu, viết mới bằng Swift: Mac Agent, app iPhone, lõi dùng chung.
 - Ghép đôi bằng PIN, mã hoá, thu hồi thiết bị, tự nối lại.

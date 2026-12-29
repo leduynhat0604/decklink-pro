@@ -186,14 +186,20 @@ public final class DeckClient {
         connectNow()
     }
 
-    private func candidates(_ m: PairedMac) -> [NWEndpoint] {
+    /// Các đường tới Mac theo thứ tự thử. Khi cắm cáp, Bonjour còn trả về đường mạng USB vốn chập chờn,
+    /// nên trên máy thật luôn thử Wi-Fi trước rồi mới tới đường bất kỳ.
+    private func candidates(_ m: PairedMac) -> [(endpoint: NWEndpoint, wifiOnly: Bool)] {
         var list: [NWEndpoint] = []
         if let d = discovered.first(where: { $0.id == m.serverID }) { list.append(d.endpoint) }
-        if let h = m.host, let port = NWEndpoint.Port(rawValue: m.port) {
+        if let h = m.host, WebSocketPeer.isReusable(h), let port = NWEndpoint.Port(rawValue: m.port) {
             let direct = NWEndpoint.hostPort(host: .init(h), port: port)
             m.manual ? list.insert(direct, at: 0) : list.append(direct)
         }
-        return list
+        #if os(iOS) && !targetEnvironment(simulator)
+        return list.map { ($0, true) } + list.map { ($0, false) }
+        #else
+        return list.map { ($0, false) }
+        #endif
     }
 
     private func connectNow() {
@@ -205,10 +211,10 @@ public final class DeckClient {
             state = .offline("Đang tìm \(m.name) trong mạng Wi-Fi…")
             return scheduleRetry()
         }
-        let endpoint = list[attempt % list.count]
+        let route = list[attempt % list.count]
         if !isOnline, attempt == 0 { state = .connecting }
 
-        let p = WebSocketPeer(to: endpoint)
+        let p = WebSocketPeer(to: route.endpoint, wifiOnly: route.wifiOnly)
         peer = p
         let eph = Curve25519.KeyAgreement.PrivateKey(), nonce = Data.random(16)
         p.onEvent = { [weak self, weak p] event in
@@ -363,7 +369,7 @@ public final class DeckClient {
             view = ViewState()
         }
         let addr = manual ?? p.remoteAddress.map { ($0.host, $0.port) }
-        mac = PairedMac(serverID: serverID, name: serverName, host: addr?.0, port: addr?.1 ?? DeckLinkInfo.defaultPort, manual: manual != nil)
+        mac = PairedMac(serverID: serverID, name: serverName, host: addr.flatMap { manual != nil || WebSocketPeer.isReusable($0.0) ? $0.0 : nil }, port: addr?.1 ?? DeckLinkInfo.defaultPort, manual: manual != nil)
         persistMac()
         log("Đã ghép đôi với \(serverName)")
         state = .connecting
@@ -413,7 +419,7 @@ public final class DeckClient {
             attempt = 0
             state = .online
             if let addr = peer?.remoteAddress, var m = mac {
-                if !m.manual, !addr.host.lowercased().hasPrefix("fe80") { m.host = addr.host; m.port = addr.port }
+                if !m.manual, WebSocketPeer.isReusable(addr.host) { m.host = addr.host; m.port = addr.port }
                 m.name = w.serverName
                 mac = m
                 persistMac()
@@ -493,8 +499,8 @@ public final class DeckClient {
 
     /// Gửi lệnh bấm nút. Khi ngoại tuyến, lệnh bị bỏ hẳn chứ không xếp hàng để chạy sau.
     @discardableResult
-    public func press(_ button: DeckButton, gesture: Gesture, confirmed: Bool = false) -> Bool {
-        guard isOnline, let profileID = view.profileID else {
+    public func press(_ button: DeckButton, gesture: Gesture, confirmed: Bool = false, in owner: UUID? = nil) -> Bool {
+        guard isOnline, let profileID = owner ?? view.profileID else {
             if gesture != .up { toast = "Đang ngoại tuyến. Lệnh không được gửi." }
             return false
         }

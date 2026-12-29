@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 enum Theme {
-    static let base = Color(hex: "#0B0C0F")
+    static let base = Color.black
     static let accent = Color(hex: "#4C8DFF")
     static let surface = Color.white.opacity(0.07)
 
@@ -20,10 +20,11 @@ extension Color {
         let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x24272E
         return (Double(v >> 16 & 255) / 255, Double(v >> 8 & 255) / 255, Double(v & 255) / 255)
     }
-    /// Nền sáng cần chữ tối để đủ tương phản.
-    static func isLight(_ hex: String) -> Bool {
-        let (r, g, b) = components(hex)
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6
+    func mix(_ o: Color, _ t: Double) -> Color {
+        var a = (CGFloat(0), CGFloat(0), CGFloat(0)), b = a
+        UIColor(self).getRed(&a.0, green: &a.1, blue: &a.2, alpha: nil)
+        UIColor(o).getRed(&b.0, green: &b.1, blue: &b.2, alpha: nil)
+        return Color(.sRGB, red: a.0 + (b.0 - a.0) * t, green: a.1 + (b.1 - a.1) * t, blue: a.2 + (b.2 - a.2) * t)
     }
     var hexString: String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
@@ -84,11 +85,11 @@ struct ProfileBackground: View {
     @Environment(DeckClient.self) private var client
     var body: some View {
         ZStack {
-            Color(hex: profile.background.color)
+            Color.black
             switch profile.background.style {
-            case .plain: EmptyView()
+            case .plain: Color(hex: profile.background.color)
             case .glow:
-                LinearGradient(colors: [Color(hex: profile.accent).opacity(0.22), .clear], startPoint: .top, endPoint: .center)
+                LinearGradient(colors: [Color(hex: profile.accent).opacity(0.10), .clear], startPoint: .top, endPoint: .center)
             case .image:
                 if let id = profile.background.asset, let img = ImageCache.image(id, client) {
                     Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill() }.clipped().overlay(Color.black.opacity(0.35))

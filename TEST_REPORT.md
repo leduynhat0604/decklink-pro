@@ -13,7 +13,8 @@ Thư mục `~/Documents/Codex/2026-11-27/new-chat/` không tồn tại. Đã tì
 | Mô hình, đồng bộ | 10/10 |
 | Tích hợp client với máy chủ thật qua WebSocket | 18/18 |
 | Bộ chạy action, kho cấu hình | 7/7 |
-| Giao diện, app giả lập với Mac Agent thật | 4/4 |
+| Đèn RGB: vòng màu, chu vi, tuỳ chọn | 3/3 |
+| Giao diện, app giả lập với Mac Agent thật | 5/5 |
 
 Các bộ lõi dùng bộ thực thi giả, tức là ghi lại lệnh chứ không bấm phím thật. Bài giao diện dùng action HTTP thật; máy chủ thử nhận đủ yêu cầu từ Mac Agent.
 
@@ -23,8 +24,8 @@ Các bộ lõi dùng bộ thực thi giả, tức là ghi lại lệnh chứ kh�
 |---|---|---|---|
 | 1 | Build Mac Agent | ĐẠT | Debug và Release |
 | 2 | Khởi chạy Mac Agent | ĐẠT | Chạy từ Applications, khoảng 71 MB RAM, 0% CPU lúc nghỉ |
-| 3 | Kết nối cùng Wi-Fi | CHƯA | Địa chỉ LAN của Mac hết giờ chờ, nghi do tường lửa macOS |
-| 4 | Ghép đôi | MỘT PHẦN | Đạt trên giả lập, gồm cả sai PIN |
+| 3 | Kết nối cùng Wi-Fi | CHƯA | iPhone thật đã nối được, nhưng đang đi qua cáp USB; đường Wi-Fi chưa thông. Mac đã nhận kết nối ở địa chỉ LAN |
+| 4 | Ghép đôi | ĐẠT | iPhone 13 Pro thật (iOS 18.5) đã ghép; sai PIN kiểm trên giả lập |
 | 5 | Nhấn nút trên iPhone | MỘT PHẦN | Đạt trên giả lập |
 | 6 | Mac thực hiện đúng lệnh | MỘT PHẦN | Mới xác nhận thật với HTTP |
 | 7 | Phím tắt | CHƯA | Cần quyền Accessibility |
@@ -44,6 +45,9 @@ Photoshop và DaVinci Resolve chưa thử phím trong ứng dụng. Lightroom Cl
 
 ## Hiệu năng
 Từ lúc nhận bấm tới lúc thực thi: trung vị 0,27 ms, p95 0,36 ms, **chỉ trong nội bộ máy**. Độ trễ khứ hồi trên app giả lập 1 đến 14 ms. Chưa đo qua Wi-Fi.
+
+## Đèn RGB
+Trên giả lập: đủ 6 chế độ, tuỳ chọn còn sau khi mở lại, đúng tai thỏ ở cả ba hướng xoay, nút vẫn chạy thật. CPU của app khi đèn chạy khoảng 0,01 giây mỗi 10 giây; bằng 0 khi app ở nền. **Chưa đo được** tốc độ khung hình và pin trên iPhone thật.
 
 ## Phím Resolve chưa xác nhận trong sách hướng dẫn
 ⌥S (serial), ⌥P (parallel), ⇧1–9 (đổi trang), ⌥⇧' (node sau).

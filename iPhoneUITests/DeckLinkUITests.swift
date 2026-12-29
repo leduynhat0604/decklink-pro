@@ -168,4 +168,71 @@ final class DeckLinkUITests: XCTestCase {
         usleep(1_800_000)
         shot("13-chan-doan")
     }
+
+    /// Mọi chế độ RGB, tuỳ chọn còn sau khi mở lại, nút vẫn chạy thật, yêu thích, chiều ngang.
+    func test5_RGBAndFavorites() {
+        app.launch()
+        online()
+        el("tab-settings").tap()
+        wait("rgb-settings").tap()
+        for (i, m) in ["Nhịp thở", "Một màu", "Hai màu", "Phản ứng", "Tắt", "Cầu vồng"].enumerated() {
+            wait("rgb-mode").tap()
+            let item = app.buttons[m].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 4), m)
+            item.tap()
+            waitUntil("chọn \(m)") { "\(self.el("rgb-mode").label) \(self.el("rgb-mode").value ?? "")".contains(m) }
+            usleep(500_000)
+            shot("2\(i)-rgb-\(m)")
+        }
+        wait("rgb-mode").tap()
+        app.buttons["Phản ứng"].firstMatch.tap()
+        el("rgb-speed").adjust(toNormalizedSliderPosition: 0.9)
+        usleep(400_000)
+        app.terminate()
+        app.launch()
+        online()
+        el("tab-settings").tap()
+        wait("rgb-settings").tap()
+        waitUntil("chế độ được nhớ") { "\(self.el("rgb-mode").label) \(self.el("rgb-mode").value ?? "")".contains("Phản ứng") }
+        el("tab-deck").tap()
+        // Yêu thích: thêm nút có action thật rồi chạy từ đó.
+        wait("profile-DAVINCI RESOLVE").swipeLeft()
+        usleep(600_000)
+        el("profile-CUSTOM").tap()
+        if !el("key-Gọi thử").waitForExistence(timeout: 2) {
+            wait("empty-0").press(forDuration: 0.9)
+            type("Gọi thử", into: wait("button-title"))
+            addHTTP("yeuthich")
+            el("editor-done").tap()
+        }
+        usleep(700_000)
+        let before = hits("mot") + hits("yeuthich")
+        el("edit").tap()
+        wait("editkey-Gọi thử").press(forDuration: 1.1)
+        let add = app.buttons["Thêm vào yêu thích"]
+        XCTAssertTrue(add.waitForExistence(timeout: 4)); add.tap()
+        usleep(600_000)
+        el("edit").tap()
+        wait("tab-favorites").tap()
+        wait("key-Gọi thử").tap()
+        shot("26-yeu-thich")
+        waitUntil("nút yêu thích chạy thật") { self.hits("mot") + self.hits("yeuthich") > before }
+        el("tab-profiles").tap()
+        wait("pick-PHOTOGRAPHY")
+        shot("27-profile")
+        el("pick-PHOTOGRAPHY").tap()
+        wait("key-Ứng dụng")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        usleep(900_000)
+        shot("28-ngang-trai")
+        XCUIDevice.shared.orientation = .landscapeRight
+        usleep(900_000)
+        shot("29-ngang-phai")
+        for k in ["Ứng dụng", "Đóng cửa sổ"] { XCTAssertTrue(el("key-\(k)").isHittable, k) }
+        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.press(.home)
+        usleep(1_500_000)
+        app.activate()
+        online()
+    }
 }

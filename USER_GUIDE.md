@@ -8,12 +8,19 @@
 
 ## Di chuyển
 - Vuốt ngang hoặc bấm mũi tên để đổi trang. Nút thư mục mở trang con, mũi tên góc trái để quay lại.
-- Thanh dưới cùng đổi profile bằng một chạm (cuộn ngang để thấy đủ). Xoay ngang máy, lưới 3×5 thành 5×3.
+- Hàng biểu tượng phía trên đổi profile bằng một chạm (cuộn ngang để thấy đủ). Xoay ngang máy, lưới 3×5 thành 5×3.
+- Thanh dưới cùng: Deck, Profile, Yêu thích, Cài đặt.
 
 ## Sửa nút
 - Giữ ô trống để tạo nút, hoặc bấm biểu tượng bút chì để vào chế độ sửa. Khi đó chạm để sửa, kéo để đổi chỗ.
 - Mỗi nút có tên, biểu tượng (ký hiệu, ảnh, emoji, biểu tượng ứng dụng), màu, và một hoặc nhiều action.
 - Nút tam giác ở góc trái chạy thử ngay. Mọi thay đổi tự lưu và đồng bộ sang Mac.
+
+## Yêu thích
+Bấm bút chì, giữ một nút, chọn **Thêm vào yêu thích**. Mục Yêu thích gom nút từ mọi profile. Danh sách này chỉ lưu trên iPhone, không nằm trong bản sao lưu.
+
+## Đèn RGB
+Cài đặt → **Đèn RGB**: chọn chế độ, tốc độ, hướng, độ sáng, quầng sáng, độ dày và màu. "Một màu" tốn pin ít nhất. Đèn đứng yên nếu iOS đang bật Giảm chuyển động, và chậm lại còn 30 khung hình khi bật Chế độ nguồn điện thấp.
 
 ## Action
 | Nhóm | Gồm |

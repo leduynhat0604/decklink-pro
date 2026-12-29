@@ -29,9 +29,14 @@ public final class WebSocketPeer {
 
     public init(_ connection: NWConnection) { self.connection = connection }
 
-    public convenience init(to endpoint: NWEndpoint) {
-        self.init(NWConnection(to: Self.webSocketEndpoint(endpoint), using: Self.parameters()))
+    public convenience init(to endpoint: NWEndpoint, wifiOnly: Bool = false) {
+        let p = Self.parameters()
+        if wifiOnly { p.requiredInterfaceType = .wifi }
+        self.init(NWConnection(to: Self.webSocketEndpoint(endpoint), using: p))
     }
+
+    /// Địa chỉ link-local gắn với một giao diện mạng của máy này nên không lưu lại để dùng lần sau.
+    static func isReusable(_ host: String) -> Bool { !host.lowercased().hasPrefix("fe80") }
 
     /// Bắt tay WebSocket cần một URL; đưa thẳng host:port thì Network.framework huỷ kết nối (ECONNABORTED).
     static func webSocketEndpoint(_ e: NWEndpoint) -> NWEndpoint {

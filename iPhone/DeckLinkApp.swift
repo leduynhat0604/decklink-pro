@@ -46,6 +46,8 @@ enum DeviceInfo {
         uname(&u)
         return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }()
+    /// Mã máy, kể cả khi chạy trên trình giả lập.
+    static let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? identifier
     static let name: String = {
         let known = ["iPhone14,2": "iPhone 13 Pro", "iPhone14,3": "iPhone 13 Pro Max", "iPhone14,4": "iPhone 13 mini", "iPhone14,5": "iPhone 13",
                      "iPhone15,2": "iPhone 14 Pro", "iPhone16,1": "iPhone 15 Pro", "iPhone17,1": "iPhone 16 Pro", "iPhone18,1": "iPhone 17 Pro",
@@ -61,6 +63,7 @@ struct RootView: View {
             Theme.base.ignoresSafeArea()
             if client.mac == nil { ConnectView() } else { DeckView() }
         }
+        .overlay { RGBBorder().ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
         .overlay(alignment: .top) { ToastView() }
     }
 }

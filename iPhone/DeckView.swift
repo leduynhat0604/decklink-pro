@@ -9,11 +9,18 @@ struct DeckView: View {
     @State private var editing = false
     @State private var target: EditTarget?
     @State private var sheet: SheetKind?
-    @State private var confirming: (DeckButton, Bool)?
+    @State private var confirming: (DeckButton, Bool, UUID?)?
     @State private var renaming: Page?
     @State private var newName = ""
 
-    enum SheetKind: String, Identifiable { case profiles, settings, profileSettings; var id: String { rawValue } }
+    @State private var tab = Tab.deck
+
+    enum SheetKind: String, Identifiable { case profileSettings; var id: String { rawValue } }
+    enum Tab: String, CaseIterable {
+        case deck, profiles, favorites, settings
+        var title: String { switch self { case .deck: "Deck"; case .profiles: "Profile"; case .favorites: "Yêu thích"; case .settings: "Cài đặt" } }
+        var icon: String { switch self { case .deck: "square.grid.2x2.fill"; case .profiles: "square.stack.fill"; case .favorites: "star.fill"; case .settings: "gearshape.fill" } }
+    }
 
     private var profile: Profile? { client.config.profile(client.view.profileID) ?? client.config.profiles.first }
     private var container: PageContainer { client.view.container }
@@ -21,40 +28,35 @@ struct DeckView: View {
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height
-            ZStack {
-                if let profile {
-                    ProfileBackground(profile: profile).animation(.easeInOut(duration: 0.25), value: profile.id)
-                    if wide {
-                        HStack(spacing: 10) {
-                            rail(profile)
-                            VStack(spacing: 4) { pager(profile, wide: true); pageBar(profile) }
-                        }
-                    } else {
-                        VStack(spacing: 6) {
-                            header(profile)
-                            pager(profile, wide: false)
-                            pageBar(profile)
-                            strip(profile, axis: .horizontal)
-                        }
+            VStack(spacing: 0) {
+                Group {
+                    switch tab {
+                    case .deck: deck(wide: wide)
+                    case .profiles: ProfilesView { select($0); tab = .deck }
+                    case .favorites: FavoritesView { b, long, owner in run(b, long: long, owner: owner) }
+                    case .settings: SettingsView()
                     }
-                } else {
-                    empty
                 }
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !editing { tabBar(wide: wide) }
             }
+            // Chừa chỗ cho dải đèn và quầng sáng ở mép màn hình.
+            .padding(.horizontal, wide ? 0 : 6).padding(.top, wide ? 14 : 0).padding(.bottom, wide ? 0 : 2)
+            .background { if tab == .deck, let profile { ProfileBackground(profile: profile).animation(.easeInOut(duration: 0.25), value: profile.id) } else { Color.black.ignoresSafeArea() } }
         }
+        .ignoresSafeArea(.keyboard)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .sheet(item: $target, onDismiss: nil) { t in ButtonEditorView(target: t) }
         .sheet(item: $sheet) { s in
             switch s {
-            case .profiles: ProfilesView()
-            case .settings: SettingsView()
             case .profileSettings: if let profile { NavigationStack { ProfileSettingsView(id: profile.id, showsDone: true) } }
             }
         }
         .alert(confirming.map { "Chạy “\($0.0.title)”?" } ?? "", isPresented: .init(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {
             Button("Huỷ", role: .cancel) {}
-            Button("Chạy", role: .destructive) { if let (b, long) = confirming { client.press(b, gesture: long ? .long : .tap, confirmed: true) } }
+            Button("Chạy", role: .destructive) { if let (b, long, owner) = confirming { client.press(b, gesture: long ? .long : .tap, confirmed: true, in: owner) } }
         } message: { Text("Thao tác này sẽ được thực hiện ngay trên Mac.") }
         .alert("Tên trang", isPresented: .init(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Tên trang", text: $newName)
@@ -68,6 +70,43 @@ struct DeckView: View {
         }
     }
 
+    @ViewBuilder private func deck(wide: Bool) -> some View {
+        if let profile {
+            VStack(spacing: wide ? 4 : 8) {
+                if wide {
+                    HStack(spacing: 10) { lead(profile, wide: true); strip(profile); pageBar(profile, named: false); status(profile); controls(profile) }
+                        .frame(height: 40).padding(.horizontal, 6)
+                } else {
+                    HStack(spacing: 8) { lead(profile, wide: false); Spacer(minLength: 4); status(profile); controls(profile) }
+                        .frame(height: 40).padding(.horizontal, 14)
+                    strip(profile)
+                }
+                pager(profile, wide: wide)
+                if !wide { pageBar(profile, named: true) }
+            }
+        } else { empty }
+    }
+
+    private func tabBar(wide: Bool) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Tab.allCases, id: \.self) { t in
+                let on = t == tab, layout = wide ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 3))
+                Button { Haptics.press(); tab = t } label: {
+                    layout {
+                        Image(systemName: t.icon).font(.system(size: wide ? 15 : 19, weight: .medium)).frame(height: wide ? 18 : 22)
+                        Text(t.title).font(.system(size: wide ? 12 : 10.5, weight: .semibold))
+                    }
+                    .foregroundStyle(on ? Theme.accent : .white.opacity(0.5))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottom) { if on { Capsule().fill(Theme.accent).frame(width: 34, height: 2.5) } }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityLabel(t.title).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("tab-\(t.rawValue)")
+            }
+        }
+        .frame(height: wide ? 36 : 50).padding(.horizontal, 14)
+    }
+
     private var empty: some View {
         VStack(spacing: 16) {
             if client.isOnline {
@@ -77,7 +116,7 @@ struct DeckView: View {
                 ProgressView()
                 Text(statusText).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            Button("Cài đặt") { sheet = .settings }
+            Button("Cài đặt") { tab = .settings }
         }
         .padding().frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -101,27 +140,43 @@ struct DeckView: View {
         }
     }
 
-    private func header(_ p: Profile) -> some View {
-        HStack(spacing: 10) {
-            if container != .root { backButton }
-            Button { sheet = .settings } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title(p)).font(.headline).lineLimit(1)
-                    HStack(spacing: 5) {
-                        Circle().fill(statusColor).frame(width: 7, height: 7)
-                        Text(statusText).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
-            .accessibilityLabel(client.isOnline ? "Online" : "Offline").accessibilityValue("\(title(p)), \(statusText)").accessibilityIdentifier("status")
-            Spacer(minLength: 4)
+    private var shortStatus: String {
+        switch client.state {
+        case .online: client.macStatus.accessibility ? "Đã kết nối" : "Thiếu quyền"
+        case .connecting: "Đang nối…"
+        case .offline: "Ngoại tuyến"
+        case .rejected, .unpaired: "Chưa ghép"
+        }
+    }
+
+    @ViewBuilder private func lead(_ p: Profile, wide: Bool) -> some View {
+        if container != .root {
+            backButton
+            Text(title(p)).font(.headline).lineLimit(1)
+        } else {
+            BrandMark(size: 26)
+            Text("DeckLink \(Text("Pro").foregroundStyle(Theme.accent))").font(.system(size: 17, weight: .bold)).lineLimit(1).fixedSize()
+        }
+    }
+
+    private func status(_ p: Profile) -> some View {
+        Button { tab = .settings } label: {
+            HStack(spacing: 5) {
+                Circle().fill(statusColor).frame(width: 7, height: 7)
+                Text(shortStatus).font(.caption.weight(.medium)).foregroundStyle(statusColor).lineLimit(1).fixedSize()
+            }.frame(minHeight: 40).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+        .accessibilityLabel(client.isOnline ? "Online" : "Offline").accessibilityValue("\(title(p)), \(statusText)").accessibilityIdentifier("status")
+    }
+
+    @ViewBuilder private func controls(_ p: Profile) -> some View {
+        HStack(spacing: 0) {
             if editing { pageMenu(p) }
             editToggle
             if !editing { settingsButton }
         }
-        .padding(.horizontal, 16).frame(height: 46)
     }
 
     private func title(_ p: Profile) -> String {
@@ -133,7 +188,7 @@ struct DeckView: View {
         CircleButton(icon: "chevron.left", label: "Quay lại") { navigate(.back) }.accessibilityIdentifier("back")
     }
     private var settingsButton: some View {
-        CircleButton(icon: "gearshape.fill", label: "Cài đặt") { sheet = .settings }.accessibilityIdentifier("settings")
+        CircleButton(icon: "gearshape.fill", label: "Cài đặt") { tab = .settings }.accessibilityIdentifier("settings")
     }
     private var editToggle: some View {
         CircleButton(icon: editing ? "checkmark" : "pencil", label: editing ? "Xong" : "Sửa", active: editing) {
@@ -169,19 +224,6 @@ struct DeckView: View {
         client.edit(p.id) { var l = $0.pages(in: container); body(&l); $0.setPages(l, in: container) }
     }
 
-    // MARK: Chiều ngang
-
-    private func rail(_ p: Profile) -> some View {
-        VStack(spacing: 8) {
-            if container != .root { backButton } else { settingsButton }
-            strip(p, axis: .vertical)
-            Circle().fill(statusColor).frame(width: 8, height: 8).accessibilityLabel(client.isOnline ? "Online" : "Offline")
-            if editing { pageMenu(p) }
-            editToggle
-        }
-        .frame(width: 50).padding(.vertical, 6)
-    }
-
     // MARK: Lưới
 
     private func pager(_ p: Profile, wide: Bool) -> some View {
@@ -207,29 +249,31 @@ struct DeckView: View {
     private func grid(_ p: Profile, _ page: Page, in size: CGSize, wide: Bool) -> some View {
         // Xoay ngang thì hàng và cột hoán đổi, thứ tự nút giữ nguyên.
         let cols = wide ? p.rows : p.columns, rows = wide ? p.columns : p.rows
-        let gap: CGFloat = max(cols, rows) > 5 ? 8 : 12, margin: CGFloat = wide ? 4 : 14
-        let side = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols),
-                             (size.height - 8 - gap * CGFloat(rows - 1)) / CGFloat(rows), 150))
+        let gap: CGFloat = max(cols, rows) > 5 ? 8 : 12, margin: CGFloat = wide ? 6 : 14
+        // Dọc: nút vuông. Ngang: nút được rộng hơn cao để dùng hết bề ngang.
+        let h = floor(min((size.height - 14 - gap * CGFloat(rows - 1)) / CGFloat(rows), 150))
+        let w = floor(min((size.width - 2 * margin - gap * CGFloat(cols - 1)) / CGFloat(cols), h * (wide ? 1.6 : 1.04)))
+        let face = CGSize(width: max(w, 20), height: max(wide ? h : min(h, w), 20))
         return VStack(spacing: gap) {
             ForEach(0..<rows, id: \.self) { r in
-                HStack(spacing: gap) { ForEach(0..<cols, id: \.self) { c in cell(p, page, slot: r * cols + c, side: max(side, 20)) } }
+                HStack(spacing: gap) { ForEach(0..<cols, id: \.self) { c in cell(p, page, slot: r * cols + c, face: face) } }
             }
         }
     }
 
-    @ViewBuilder private func cell(_ p: Profile, _ page: Page, slot: Int, side: CGFloat) -> some View {
+    @ViewBuilder private func cell(_ p: Profile, _ page: Page, slot: Int, face: CGSize) -> some View {
         if let b = page.button(at: slot) {
-            if editing { editKey(p, page, b, side) } else { LiveKey(button: b, size: side) { long in run(b, long: long) } }
+            if editing { editKey(p, page, b, face) } else { LiveKey(button: b, frame: face) { long in run(b, long: long) } }
         } else {
-            EmptyKey(size: side, editing: editing) { create(p, page, slot) }
+            EmptyKey(frame: face, editing: editing) { create(p, page, slot) }
                 .dropDestination(for: String.self) { ids, _ in drop(ids, p, page, slot) }
                 .accessibilityIdentifier("empty-\(slot)")
         }
     }
 
-    private func editKey(_ p: Profile, _ page: Page, _ b: DeckButton, _ side: CGFloat) -> some View {
+    private func editKey(_ p: Profile, _ page: Page, _ b: DeckButton, _ face: CGSize) -> some View {
         Button { target = EditTarget(profileID: p.id, buttonID: b.id) } label: {
-            KeyFace(button: b, size: side)
+            KeyFace(button: b, frame: face)
                 .overlay(alignment: .topLeading) {
                     Image(systemName: "pencil").font(.system(size: 10, weight: .bold)).foregroundStyle(.white).padding(5)
                         .background(Theme.accent, in: Circle()).offset(x: -4, y: -4)
@@ -239,6 +283,7 @@ struct DeckView: View {
         .contextMenu {
             Button("Sửa", systemImage: "pencil") { target = EditTarget(profileID: p.id, buttonID: b.id) }
             if let f = b.folderID { Button("Mở thư mục", systemImage: "folder") { navigate(.openFolder(f)) } }
+            Button(Favorites.shared.contains(b.id) ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích", systemImage: "star") { Favorites.shared.toggle(b.id) }
             Button("Nhân bản", systemImage: "plus.square.on.square") { client.edit(p.id) { $0.duplicateButton(b.id, in: container) } }
             let pages = p.pages(in: container)
             if pages.count > 1 {
@@ -256,7 +301,7 @@ struct DeckView: View {
             Divider()
             Button("Xoá", systemImage: "trash", role: .destructive) { client.edit(p.id) { $0.deleteButton(b.id) } }
         }
-        .draggable(b.id.uuidString) { KeyFace(button: b, size: side).environment(client) }
+        .draggable(b.id.uuidString) { KeyFace(button: b, frame: face).environment(client) }
         .dropDestination(for: String.self) { ids, _ in drop(ids, p, page, b.slot) }
         .accessibilityLabel("Sửa \(b.title)")
         .accessibilityIdentifier("editkey-\(b.title)")
@@ -278,7 +323,7 @@ struct DeckView: View {
 
     // MARK: Trang và profile
 
-    @ViewBuilder private func pageBar(_ p: Profile) -> some View {
+    @ViewBuilder private func pageBar(_ p: Profile, named: Bool) -> some View {
         let pages = p.pages(in: container), i = min(client.view.page, pages.count - 1)
         HStack(spacing: 14) {
             if pages.count > 1 {
@@ -288,7 +333,7 @@ struct DeckView: View {
                     ForEach(pages.indices, id: \.self) { k in
                         Capsule().fill(.white.opacity(k == i ? 0.9 : 0.25)).frame(width: k == i ? 16 : 6, height: 6)
                     }
-                    if !pages[i].name.isEmpty { Text(pages[i].name).font(.caption2.weight(.medium)).foregroundStyle(.secondary).lineLimit(1) }
+                    if named, !pages[i].name.isEmpty { Text(pages[i].name).font(.caption2.weight(.medium)).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 .animation(.snappy(duration: 0.2), value: i)
                 .accessibilityElement(children: .ignore).accessibilityLabel("Trang \(i + 1) trên \(pages.count)").accessibilityIdentifier("page-indicator")
@@ -296,34 +341,39 @@ struct DeckView: View {
                     .disabled(i == pages.count - 1).accessibilityLabel("Trang sau").accessibilityIdentifier("page-next")
             }
         }
-        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(height: 28)
+        .font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(height: named ? 26 : 28)
     }
 
-    private func strip(_ p: Profile, axis: Axis.Set) -> some View {
+    /// Đổi profile bằng một chạm; profile đang dùng hiện cả tên.
+    private func strip(_ p: Profile) -> some View {
         ScrollViewReader { proxy in
-            ScrollView(axis) {
-                let layout = axis == .horizontal ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
-                layout {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
                     ForEach(client.config.profiles) { q in
+                        let on = q.id == p.id, tint = Color(hex: q.accent)
                         Button { Haptics.press(); select(q.id) } label: {
-                            Image(systemName: q.symbol).font(.system(size: 18, weight: .medium))
-                                .foregroundStyle(q.id == p.id ? .white : .white.opacity(0.6)).frame(width: 46, height: 46)
-                                .background(q.id == p.id ? Color(hex: q.accent).opacity(0.55) : Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            HStack(spacing: 7) {
+                                Image(systemName: q.symbol).font(.system(size: 16, weight: .medium))
+                                if on { Text(q.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
+                            }
+                            .foregroundStyle(on ? .white : .white.opacity(0.55))
+                            .padding(.horizontal, on ? 14 : 0).frame(minWidth: 42).frame(height: 38)
+                            .background(on ? tint.opacity(0.28) : Theme.surface, in: Capsule())
+                            .overlay { if on { Capsule().strokeBorder(tint.opacity(0.8), lineWidth: 1) } }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle()).id(q.id)
-                        .accessibilityLabel(q.name).accessibilityAddTraits(q.id == p.id ? .isSelected : []).accessibilityIdentifier("profile-\(q.name)")
+                        .accessibilityLabel(q.name).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("profile-\(q.name)")
                     }
-                    Button { sheet = .profiles } label: {
-                        Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white.opacity(0.6)).frame(width: 46, height: 46)
-                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    }.accessibilityLabel("Quản lý profile").accessibilityIdentifier("profiles")
                 }
-                .padding(axis == .horizontal ? .horizontal : .vertical, axis == .horizontal ? 14 : 2)
+                .padding(.horizontal, 6)
             }
             .scrollIndicators(.hidden)
+            .mask { HStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 6); Color.black; LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 22) } }
+            .padding(.horizontal, 8)
             .onChange(of: p.id, initial: true) { _, id in withAnimation { proxy.scrollTo(id, anchor: .center) } }
         }
-        .frame(height: axis == .horizontal ? 50 : nil)
+        .frame(height: 42)
     }
 
     // MARK: Hành vi
@@ -343,16 +393,17 @@ struct DeckView: View {
         if let match, match.id != client.view.profileID { select(match.id) }
     }
 
-    private func run(_ b: DeckButton, long: Bool) {
+    private func run(_ b: DeckButton, long: Bool, owner: UUID? = nil) {
         let steps = long ? b.activeLongPress : b.activeActions
         guard !steps.isEmpty else { client.toast = "Nút này chưa có action. Bấm bút chì để sửa."; return }
         if case .running = client.runs[b.id] { client.cancel(button: b.id); return }
         if steps.allSatisfy(\.action.isNavigation) { // không cần Mac, chạy được cả khi ngoại tuyến
+            if let owner { select(owner); tab = .deck }
             for s in steps { if case .navigate(let n) = s.action { navigate(n) } }
             return
         }
-        if b.needsConfirmation(longPress: long) { confirming = (b, long); return }
-        client.press(b, gesture: long ? .long : .tap)
+        if b.needsConfirmation(longPress: long) { confirming = (b, long, owner); return }
+        client.press(b, gesture: long ? .long : .tap, in: owner)
     }
 
     private func navigate(_ n: Navigation) {
@@ -374,8 +425,19 @@ struct DeckView: View {
     }
 }
 
+/// Ba lớp xếp chồng, dấu hiệu của DeckLink Pro.
+struct BrandMark: View {
+    let size: CGFloat
+    var body: some View {
+        Image(systemName: "square.stack.3d.up.fill").font(.system(size: size * 0.86, weight: .semibold))
+            .foregroundStyle(LinearGradient(colors: [Color(hex: "#3FC6FF"), Color(hex: "#1F5BFF")], startPoint: .top, endPoint: .bottom))
+            .accessibilityHidden(true)
+    }
+}
+
 private struct EmptyKey: View {
-    let size: CGFloat, editing: Bool, create: () -> Void
+    let frame: CGSize, editing: Bool, create: () -> Void
+    private var size: CGFloat { min(frame.width, frame.height) }
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
             .fill(.white.opacity(editing ? 0.05 : 0.025))
@@ -385,7 +447,7 @@ private struct EmptyKey: View {
                     Image(systemName: "plus").font(.system(size: size * 0.2, weight: .medium)).foregroundStyle(.white.opacity(0.5))
                 }
             }
-            .frame(width: size, height: size)
+            .frame(width: frame.width, height: frame.height)
             .contentShape(Rectangle())
             .onTapGesture { if editing { create() } }
             .onLongPressGesture(minimumDuration: 0.5, perform: create)

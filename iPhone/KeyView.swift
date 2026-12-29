@@ -4,40 +4,48 @@ import SwiftUI
 /// Mặt nút: màu nền, biểu tượng, tên và trạng thái chạy.
 struct KeyFace: View {
     let button: DeckButton
-    let size: CGFloat
+    let frame: CGSize
     var state: RunState?
     var dimmed = false
     @Environment(DeckClient.self) private var client
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.2, style: .continuous) }
-    private var ink: Color { Color.isLight(button.color) && !photo ? .black.opacity(0.85) : .white }
+    init(button: DeckButton, size: CGFloat, state: RunState? = nil) { self.init(button: button, frame: CGSize(width: size, height: size), state: state) }
+    init(button: DeckButton, frame: CGSize, state: RunState? = nil, dimmed: Bool = false) {
+        self.button = button; self.frame = frame; self.state = state; self.dimmed = dimmed
+    }
+
+    static func radius(_ f: CGSize) -> CGFloat { min(f.width, f.height) * 0.2 }
+    private var size: CGFloat { min(frame.width, frame.height) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Self.radius(frame), style: .continuous) }
+    private var accent: Color { Color(uiColor: Neon.accent(button.color)) }
     private var image: UIImage? { if case .image(let id) = button.icon { return ImageCache.image(id, client) } else { return nil } }
     private var photo: Bool { image.map { !$0.hasTransparency } ?? false }
     private var hasTitle: Bool { button.showTitle && !button.title.isEmpty }
 
     var body: some View {
         ZStack {
-            shape.fill(Color(hex: button.color))
+            if RGBController.shared.settings.buttonGlow, !dimmed { GlowLayer(hex: button.color, radius: Self.radius(frame)) }
+            shape.fill(Color(hex: "#0A0C12"))
             if photo, let image {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size).clipShape(shape)
+                Image(uiImage: image).resizable().scaledToFill().frame(width: frame.width, height: frame.height).clipShape(shape)
                 if hasTitle { LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom).clipShape(shape) }
             } else {
-                shape.fill(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom))
+                shape.fill(LinearGradient(colors: [accent.opacity(0.30), accent.opacity(0.09)], startPoint: .top, endPoint: .bottom))
             }
             VStack(spacing: size * 0.06) {
-                if photo { Spacer(minLength: 0) } else { glyph }
+                if photo { Spacer(minLength: 0) } else { glyph.foregroundStyle(LinearGradient(colors: [.white, accent.mix(.white, 0.45)], startPoint: .top, endPoint: .bottom)) }
                 if hasTitle {
                     Text(button.title)
                         .font(.system(size: min(max(size * 0.118, 10), 16), weight: .semibold))
                         .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                 }
             }
-            .foregroundStyle(ink)
+            .foregroundStyle(.white)
             .padding(size * 0.07)
-            shape.strokeBorder(.white.opacity(0.1), lineWidth: 1)
+            shape.strokeBorder(LinearGradient(colors: [accent, accent.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
             overlay
         }
-        .frame(width: size, height: size)
+        .frame(width: frame.width, height: frame.height)
         .opacity(dimmed ? 0.45 : 1)
         .contentShape(shape)
     }
@@ -69,7 +77,7 @@ struct KeyFace: View {
         case .cancelled: badge { Text("Đã dừng") }
         case nil:
             if !button.activeLongPress.isEmpty {
-                Circle().fill(ink.opacity(0.55)).frame(width: 5, height: 5)
+                Circle().fill(.white.opacity(0.55)).frame(width: 5, height: 5)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(size * 0.1)
             }
         }
@@ -108,7 +116,8 @@ struct PressStyle: ButtonStyle {
 /// Nút ở chế độ sử dụng: chạm, giữ, hoặc giữ phím trên Mac.
 struct LiveKey: View {
     let button: DeckButton
-    let size: CGFloat
+    let frame: CGSize
+    var owner: UUID?
     let run: (Bool) -> Void // true = giữ lâu
     @Environment(DeckClient.self) private var client
     @State private var longTask: Task<Void, Never>?
@@ -117,12 +126,12 @@ struct LiveKey: View {
     private var isLocal: Bool { let a = button.activeActions; return !a.isEmpty && a.allSatisfy(\.action.isNavigation) }
 
     var body: some View {
-        let face = KeyFace(button: button, size: size, state: client.runs[button.id], dimmed: !client.isOnline && !isLocal)
+        let face = KeyFace(button: button, frame: frame, state: client.runs[button.id], dimmed: !client.isOnline && !isLocal)
         Button {
             if consumed { consumed = false; return }
             if button.holdHotkey == nil { run(false) }
         } label: { face }
-        .buttonStyle(PressStyle { down in down ? began() : ended() })
+        .buttonStyle(NeonPressStyle(hex: button.color, radius: KeyFace.radius(frame)) { down in down ? began() : ended() })
         .onDisappear { ended() }
         .accessibilityLabel(button.title.isEmpty ? "Nút" : button.title)
         .accessibilityValue(face.accessibilityState)
@@ -133,7 +142,8 @@ struct LiveKey: View {
     private func began() {
         Haptics.press()
         consumed = false
-        if button.holdHotkey != nil { client.press(button, gesture: .down) }
+        if button.holdHotkey != nil { client.press(button, gesture: .down, in: owner) }
+        RGBController.shared.pulse()
         guard !button.activeLongPress.isEmpty else { return }
         longTask = Task {
             try? await Task.sleep(for: .milliseconds(450))
@@ -146,6 +156,6 @@ struct LiveKey: View {
     private func ended() {
         longTask?.cancel()
         longTask = nil
-        if button.holdHotkey != nil, client.isOnline { client.press(button, gesture: .up) }
+        if button.holdHotkey != nil, client.isOnline { client.press(button, gesture: .up, in: owner) }
     }
 }

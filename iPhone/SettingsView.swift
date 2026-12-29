@@ -3,7 +3,6 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(DeckClient.self) private var client
-    @Environment(\.dismiss) private var dismiss
     @AppStorage("haptics") private var haptics = true
     @AppStorage("keepAwake") private var keepAwake = true
     @AppStorage("autoSwitch") private var autoSwitch = true
@@ -24,6 +23,9 @@ struct SettingsView: View {
                     if client.mac?.manual == true { Button("Quay lại tự động tìm Mac") { client.setManualAddress(host: nil, port: 0) } }
                     Button("Quên Mac này", role: .destructive) { forgetting = true }.accessibilityIdentifier("forget")
                 }
+                Section("Giao diện") {
+                    NavigationLink { RGBSettingsView() } label: { Label("Đèn RGB", systemImage: "light.strip.2") }.accessibilityIdentifier("rgb-settings")
+                }
                 Section("Sử dụng") {
                     Toggle("Rung khi bấm", isOn: $haptics)
                     Toggle("Giữ màn hình luôn sáng", isOn: $keepAwake)
@@ -42,12 +44,11 @@ struct SettingsView: View {
                 Section { LabeledContent("Phiên bản", value: "iPhone \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?") · Mac \(client.agentVersion.isEmpty ? "?" : client.agentVersion)") }
             }
             .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Xong") { dismiss() } } }
             .exporter($export) { client.toast = $0 }
             .importer($importing, client: client)
             .sheet(isPresented: $address) { AddressView(host: client.mac?.host ?? "", port: "\(client.mac?.port ?? DeckLinkInfo.defaultPort)") { h, p in client.setManualAddress(host: h, port: p); address = false } }
             .confirmationDialog("Quên Mac này?", isPresented: $forgetting, titleVisibility: .visible) {
-                Button("Quên", role: .destructive) { client.forget(); dismiss() }
+                Button("Quên", role: .destructive) { client.forget() }
             } message: { Text("Bạn cần nhập mã PIN mới để kết nối lại. Cấu hình vẫn còn trên Mac.") }
             .confirmationDialog("Khôi phục bản này?", isPresented: .init(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible) {
                 Button("Khôi phục", role: .destructive) { if let r = restoring { client.restoreBackup(r.id) } }

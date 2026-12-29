@@ -16,8 +16,8 @@ struct ConnectView: View {
         ScrollView {
             VStack(spacing: 26) {
                 VStack(spacing: 12) {
-                    Image(systemName: "square.grid.3x3.fill").font(.system(size: 46)).foregroundStyle(Theme.accent)
-                    Text("Kết nối với Mac").font(.title.bold())
+                    BrandMark(size: 54)
+                    Text("DeckLink Pro").font(.title.bold())
                     Text("Mở DeckLink Pro trên Mac, chọn “Ghép thiết bị mới”, rồi chọn Mac ở dưới.")
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.padding(.top, 40)
