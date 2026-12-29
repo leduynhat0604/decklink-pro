@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>NSBonjourServices</key><array><string>_decklink._tcp</string></array>
-<key>NSLocalNetworkUsageDescription</key><string>DeckLink cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
-<key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string></dict>
-<key>UIUserInterfaceStyle</key><string>Dark</string>
-</dict></plist>
+<plist version="1.0">
+<dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_decklink._tcp</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Nút Chụp dùng camera để dán ảnh vào Mac của bạn.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>DeckLink cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nút Nói dùng mic để chuyển lời bạn nói thành chữ trên Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lời nói được chuyển thành chữ để gõ vào Mac. Nếu iPhone không tự nhận dạng được, Apple sẽ xử lý âm thanh.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+</dict>
+</plist>

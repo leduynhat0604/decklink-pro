@@ -27,6 +27,7 @@ public final class MacPerformer: ActionPerforming {
 
     public func holdDown(_ h: Hotkey) throws { try keys.down(h) }
     public func release(_ h: Hotkey) { keys.up(h) }
+    public func pasteImage(_ data: Data) async throws { try await keys.pasteImage(data) }
 
     public func focus(bundleID: String) async throws {
         if AppCatalog.matches(NSWorkspace.shared.frontmostApplication?.bundleIdentifier, bundleID) { return }

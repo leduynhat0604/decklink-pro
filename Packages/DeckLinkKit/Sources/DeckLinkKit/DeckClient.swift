@@ -535,6 +535,26 @@ public final class DeckClient {
         return true
     }
 
+    /// Gõ chữ vào ứng dụng đang ở phía trước. Chữ nhiều dòng thì dán, vì gõ phím Return giữa chừng sẽ gửi tin nhắn dở.
+    @discardableResult
+    public func typeText(_ text: String, pressReturn: Bool) -> Bool {
+        guard let p = anyProfile else { return false }
+        let a = TextAction(text, method: text.contains("\n") ? .paste : .type, pressReturn: pressReturn)
+        return test(DeckButton(title: "Nói", actions: [ActionStep(.text(a))]), profileID: p, confirmed: false)
+    }
+
+    @discardableResult
+    public func pasteImage(_ data: Data) -> Bool {
+        guard isOnline else { toast = "Đang ngoại tuyến. Ảnh chưa được gửi."; return false }
+        send(.pasteImage(id: UUID(), data: data, issuedAt: serverNow))
+        return true
+    }
+
+    /// Lệnh chạy ngay không được kéo ứng dụng gắn với profile lên trước, nên ưu tiên profile không gắn ứng dụng.
+    private var anyProfile: UUID? {
+        (config.profiles.first { $0.linkedApp == nil || !$0.focusLinkedApp } ?? config.profiles.first)?.id
+    }
+
     public func cancel(button id: UUID) { for (run, owner) in runOwner where owner == id { send(.cancel(run)) } }
     public func cancelAll() { send(.cancelAll) }
     public func requestApps() { send(.listApps) }
@@ -546,7 +566,7 @@ public final class DeckClient {
     @discardableResult
     public func switchTo(_ a: AppInfo) -> Bool {
         let step = ActionStep(.app(AppAction(.open, bundleID: a.bundleID, path: a.path, name: a.name)))
-        guard let p = view.profileID ?? config.profiles.first?.id else { return false }
+        guard let p = anyProfile else { return false }
         return test(DeckButton(title: a.name, actions: [step]), profileID: p, confirmed: false)
     }
     public func requestIcon(_ path: String) { if appIcons[path] == nil { send(.appIcon(path: path)) } }

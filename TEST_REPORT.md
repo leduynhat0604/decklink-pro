@@ -58,3 +58,7 @@ Ghi phím tắt trên Mac, duyệt script, MIDI, AppleScript, Shortcuts, Shell, 
 ## Tab Đang mở (2026-12-29)
 
 Trình giả lập với Mac thật: chạm Finder thì macOS báo Finder lên trước. Bài `test6_RunningApps` đạt 1 lần, trượt 2 lần khi có người đang dùng Mac và app phía trước đổi lại trong 4 giây chờ. Đừng dùng Mac khi chạy bài này. Chưa có người xác nhận trên iPhone thật.
+
+## Nói và Chụp (2026-12-29)
+
+Đạt: ghép chữ qua quãng ngừng, gửi chữ và ảnh 2 MB qua kênh mã hoá, từ chối ảnh quá lớn, thao tác trên giao diện giả lập. Chưa thử: mic, nhận dạng tiếng Việt, camera trên iPhone thật, và gõ hoặc dán thật vào ứng dụng trên Mac.

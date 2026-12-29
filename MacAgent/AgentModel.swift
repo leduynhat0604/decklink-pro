@@ -153,7 +153,7 @@ final class AgentModel: AgentHost {
 
     // MARK: AgentHost
 
-    var status: MacStatus { MacStatus(accessibility: accessibility, scriptsAllowed: scriptsAllowed, frontApp: frontApp) }
+    var status: MacStatus { MacStatus(accessibility: accessibility, scriptsAllowed: scriptsAllowed, frontApp: frontApp, canPasteImage: true) }
     func listApps() async -> [AppInfo] { AppCatalog.list() }
     func appIcon(path: String) async -> Data? { AppCatalog.icon(path: path) }
     func listShortcuts() async -> [String] { await ShortcutList.names() }

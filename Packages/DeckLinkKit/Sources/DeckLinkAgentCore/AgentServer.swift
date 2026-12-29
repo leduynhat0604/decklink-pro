@@ -262,6 +262,14 @@ public final class AgentServer {
                 s.send(.notice("Đã khôi phục cấu hình."))
                 s.send(.backups(config.backups()))
             }
+        case .pasteImage(let id, let data, let at):
+            guard fresh(id, at, s) else { return }
+            guard data.count <= DeckLinkInfo.maxPhotoBytes else { return s.send(.run(RunStatus(id: id, state: .failed("Ảnh quá lớn.")))) }
+            note("Nhận ảnh từ iPhone")
+            Task {
+                do { try await performer.pasteImage(data); s.send(.run(RunStatus(id: id, state: .done))) }
+                catch { note(error.localizedDescription, error: true); s.send(.run(RunStatus(id: id, state: .failed(error.localizedDescription)))) }
+            }
         case .ping(let t): s.send(.pong(t, serverTime: Date().timeIntervalSince1970))
         }
     }

@@ -9,6 +9,7 @@ public protocol ActionPerforming: AnyObject {
     func focus(bundleID: String) async throws
     func holdDown(_ hotkey: Hotkey) throws
     func release(_ hotkey: Hotkey)
+    func pasteImage(_ data: Data) async throws
 }
 
 public struct ActionContext {

@@ -20,6 +20,7 @@ final class MockPerformer: ActionPerforming {
     func focus(bundleID: String) async throws { log.append("focus:\(bundleID)") }
     func holdDown(_ h: Hotkey) throws { log.append("down:\(h.key)") }
     func release(_ h: Hotkey) { log.append("up:\(h.key)") }
+    func pasteImage(_ d: Data) async throws { log.append("ảnh:\(d.count)") }
 }
 
 /// Mọi bài kiểm tra ở đây đi qua WebSocket thật (TCP), không giả lập mạng.
@@ -98,6 +99,17 @@ final class IntegrationTests: XCTestCase {
         XCTAssertTrue(c.press(button("copy"), gesture: .tap))
         try await until("chạy phím") { self.performer.log == ["⌘C"] }
         try await until("báo xong") { c.runs[self.button("copy").id] == .done }
+    }
+
+    func testSpeechAndPhoto() async throws {
+        let c = try await paired()
+        XCTAssertTrue(c.typeText("Xin chào, 今日は", pressReturn: true))
+        try await until("gõ chữ") { self.performer.log == ["text:Xin chào, 今日は"] }
+        XCTAssertTrue(c.pasteImage(Data(repeating: 7, count: 2_000_000))) // ảnh lớn đi trọn một gói
+        try await until("nhận ảnh") { self.performer.log.last == "ảnh:2000000" }
+        XCTAssertTrue(c.pasteImage(Data(count: DeckLinkInfo.maxPhotoBytes + 1)))
+        try await until("từ chối ảnh quá lớn") { c.toast == "Ảnh quá lớn." }
+        XCTAssertEqual(performer.log.count, 2)
     }
 
     func testWrongPINLocksAfterFiveAttempts() async throws {

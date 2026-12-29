@@ -170,6 +170,29 @@ final class DeckLinkUITests: XCTestCase {
     }
 
     /// Mọi chế độ RGB, tuỳ chọn còn sau khi mở lại, nút vẫn chạy thật, yêu thích, chiều ngang.
+    /// Chữ và ảnh đi tới Mac Agent thật. Bản thử không có quyền Accessibility nên không gõ vào máy của ai.
+    func test7_SpeakAndPhoto() {
+        app.launch()
+        online()
+        shot("50-deck-noi-chup")
+        wait("input-speak").tap()
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<2 { let ok = board.alerts.buttons.element(boundBy: 1); if ok.waitForExistence(timeout: 4) { ok.tap() } }
+        let t = wait("dictation-text")
+        sleep(2)
+        shot("51-noi")
+        t.tap()
+        t.typeText("Xin chao")
+        shot("52-sua-chu")
+        el("dictation-type").tap()
+        waitUntil("đóng bảng Nói") { !self.el("dictation-type").exists }
+        sleep(3)
+        wait("input-photo").tap()
+        wait("photo-sample").tap()
+        sleep(1)
+        shot("53-chup")
+    }
+
     /// Chuyển sang Finder thật trên Mac rồi trở lại ứng dụng ban đầu. Trạng thái chọn là do Mac báo về.
     func test6_RunningApps() {
         app.launch()

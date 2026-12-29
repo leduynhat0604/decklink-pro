@@ -40,7 +40,11 @@ struct DeckView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !editing { tabBar(wide: wide) }
+                if !editing {
+                    let input = tab == .deck || tab == .running
+                    if input, !wide { InputBar(compact: false).padding(.vertical, 4) }
+                    HStack(spacing: 8) { tabBar(wide: wide); if input, wide { InputBar(compact: true).padding(.trailing, 14) } }
+                }
             }
             // Chừa chỗ cho dải đèn và quầng sáng ở mép màn hình.
             .padding(.horizontal, wide ? 0 : 6).padding(.top, wide ? 14 : 0).padding(.bottom, wide ? 0 : 2)

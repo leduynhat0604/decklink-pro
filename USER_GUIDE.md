@@ -58,3 +58,10 @@ Mục **Chẩn đoán** trong Cài đặt trên iPhone hiện độ trễ, đị
 ## Tab Đang mở
 
 Hiện các app đang mở trên Mac, giống những biểu tượng có dấu chấm trên Dock. App đang ở phía trước có viền xanh. Chạm một app để chuyển sang. Danh sách tự cập nhật khoảng 2 giây một lần.
+
+## Nút Nói và nút Chụp
+
+Hai nút nằm trên thanh dưới, ở tab Deck và tab Đang mở. Trước khi dùng, bấm vào ô nhập chữ trên Mac.
+
+- **Nói**: nói xong, sửa chữ nếu cần, rồi chọn Gõ vào Mac hoặc Gõ và gửi (tự nhấn Return). Nếu iPhone không tự nhận dạng được ngôn ngữ đang chọn, âm thanh được gửi tới Apple; bảng Nói ghi rõ đang dùng cách nào.
+- **Chụp**: chụp rồi chọn Dùng ảnh, ảnh được dán vào ứng dụng phía trước. Clipboard cũ được trả lại sau khoảng 1,5 giây.

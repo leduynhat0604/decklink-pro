@@ -133,15 +133,30 @@ final class KeySender {
     /// Dán chữ rồi trả lại nội dung clipboard cũ.
     func paste(_ text: String) async throws {
         try requireTrust()
+        try await borrowClipboard(for: .milliseconds(350)) { $0.setString(text, forType: .string) }
+    }
+
+    /// Dán ảnh. Trình duyệt đọc ảnh lớn chậm hơn chữ nên chờ lâu hơn trước khi trả clipboard.
+    func pasteImage(_ data: Data) async throws {
+        try requireTrust()
+        guard let png = Self.png(data) else { throw AgentError("Ảnh nhận được bị hỏng.") }
+        try await borrowClipboard(for: .milliseconds(1500)) { $0.setData(png, forType: .png) }
+    }
+
+    static func png(_ data: Data) -> Data? {
+        NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])
+    }
+
+    private func borrowClipboard(for time: Duration, _ fill: (NSPasteboard) -> Void) async throws {
         let pb = NSPasteboard.general
         let saved = (pb.pasteboardItems ?? []).map { item in
             item.types.reduce(into: [NSPasteboard.PasteboardType: Data]()) { $0[$1] = item.data(forType: $1) }
         }
         pb.clearContents()
-        pb.setString(text, forType: .string)
+        fill(pb)
         let mine = pb.changeCount
         try await tap(Hotkey("v", .command))
-        try? await Task.sleep(for: .milliseconds(350))
+        try? await Task.sleep(for: time)
         guard pb.changeCount == mine else { return }
         pb.clearContents()
         pb.writeObjects(saved.map { d in

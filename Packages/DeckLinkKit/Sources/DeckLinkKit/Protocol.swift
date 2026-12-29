@@ -7,6 +7,7 @@ public enum DeckLinkInfo {
     /// Lệnh bấm nút cũ hơn mức này bị từ chối, kể cả khi mạng nghẽn rồi mới chuyển tới.
     public static let pressLifetime: TimeInterval = 3
     public static let maxAssetBytes = 1_500_000
+    public static let maxPhotoBytes = 2_500_000
 }
 
 // MARK: - Bắt tay (chưa mã hoá, không chứa bí mật)
@@ -125,8 +126,10 @@ public struct MacStatus: Codable, Equatable, Sendable {
     public var accessibility: Bool
     public var scriptsAllowed: Bool
     public var frontApp: String?
-    public init(accessibility: Bool = false, scriptsAllowed: Bool = false, frontApp: String? = nil) {
-        self.accessibility = accessibility; self.scriptsAllowed = scriptsAllowed; self.frontApp = frontApp
+    /// nil khi Mac dùng bản cũ chưa nhận được ảnh.
+    public var canPasteImage: Bool?
+    public init(accessibility: Bool = false, scriptsAllowed: Bool = false, frontApp: String? = nil, canPasteImage: Bool? = nil) {
+        self.accessibility = accessibility; self.scriptsAllowed = scriptsAllowed; self.frontApp = frontApp; self.canPasteImage = canPasteImage
     }
 }
 
@@ -174,6 +177,8 @@ public enum ClientMessage: Codable, Sendable {
     case listBackups
     case makeBackup
     case restoreBackup(String)
+    /// Dán ảnh vào ứng dụng đang ở phía trước.
+    case pasteImage(id: UUID, data: Data, issuedAt: Double)
     case ping(Double)
 }
 

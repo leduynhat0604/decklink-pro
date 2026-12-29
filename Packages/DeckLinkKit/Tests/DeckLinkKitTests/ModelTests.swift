@@ -90,6 +90,20 @@ final class ModelTests: XCTestCase {
         }
     }
 
+    func testDictationKeepsTextAcrossPauses() {
+        var t = DictationText()
+        for s in ["xin", "xin chào", "Xin chào các bạn"] { t.update(s) }
+        XCTAssertEqual(t.full, "Xin chào các bạn") // sửa lại câu đang nghe, không ghép đôi
+        t.update("Xin chào các bạn.", utteranceEnded: true)
+        t.update("hôm nay trời đẹp quá phải không")
+        XCTAssertEqual(t.full, "Xin chào các bạn. hôm nay trời đẹp quá phải không")
+        t.update("vâng") // iOS 18 có khi bỏ phần cũ mà không báo hết câu
+        XCTAssertEqual(t.full, "Xin chào các bạn. hôm nay trời đẹp quá phải không vâng")
+        t.commit(); t.update("tạm biệt")
+        XCTAssertTrue(t.full.hasSuffix("vâng tạm biệt"))
+        var r = DictationText(); r.update("tôi muốn mua"); r.update("tôi muốn"); XCTAssertEqual(r.full, "tôi muốn")
+    }
+
     func testURLsAreLimitedToWeb() {
         XCTAssertEqual(WebAction.normalize("apple.com")?.absoluteString, "https://apple.com")
         XCTAssertNotNil(WebAction.normalize("http://192.168.0.2:8123/x"))
