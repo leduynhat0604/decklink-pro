@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 struct EditTarget: Identifiable, Equatable { let profileID: UUID, buttonID: UUID; var isNew = false; var id: UUID { buttonID } }
@@ -257,7 +257,7 @@ struct DeckView: View {
             Text(title(p)).font(.headline).lineLimit(1)
         } else {
             BrandMark(size: 26)
-            Text("DeckLink \(Text("Pro").foregroundStyle(Theme.accent))").font(.system(size: 17, weight: .bold)).lineLimit(1).fixedSize()
+            Text("NN \(Text("Deck").foregroundStyle(Theme.accent))").font(.system(size: 17, weight: .bold)).lineLimit(1).fixedSize()
         }
     }
 
@@ -583,7 +583,7 @@ struct DeckView: View {
     }
 }
 
-/// Ba lớp xếp chồng, dấu hiệu của DeckLink Pro.
+/// Ba lớp xếp chồng, dấu hiệu của NN Deck.
 struct BrandMark: View {
     let size: CGFloat
     var body: some View {

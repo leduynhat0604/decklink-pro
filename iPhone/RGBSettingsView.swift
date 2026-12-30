@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 struct RGBSettingsView: View {

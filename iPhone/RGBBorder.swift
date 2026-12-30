@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import os
 import SwiftUI
 import UIKit

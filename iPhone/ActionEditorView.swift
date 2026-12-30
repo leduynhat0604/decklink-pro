@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 extension DeckAction {
@@ -109,7 +109,7 @@ struct ActionTypePicker: View {
     private static let groups: [(String, [(DeckAction, String)])] = [
         ("Cơ bản", [(.hotkey(Hotkey("")), "Gửi tổ hợp phím"), (.text(TextAction("")), "Gõ chữ, mẫu văn bản, tiếng Việt, Nhật, Anh"), (.clipboard(.init(.paste)), "Copy, paste, đặt nội dung"),
                     (.app(AppAction()), "Mở, chuyển, đóng ứng dụng"), (.web(WebAction([""])), "Mở một hoặc nhiều trang"), (.system(.playPause), "Âm lượng, nhạc, chụp màn hình, khoá máy")]),
-        ("Trong DeckLink", [(.navigate(.openFolder(UUID())), "Tạo thư mục nút con"), (.navigate(.nextPage), "Chuyển trang hoặc profile"), (.wait(1000), "Nghỉ giữa các bước")]),
+        ("Trong NN Deck", [(.navigate(.openFolder(UUID())), "Tạo thư mục nút con"), (.navigate(.nextPage), "Chuyển trang hoặc profile"), (.wait(1000), "Nghỉ giữa các bước")]),
         ("Nâng cao", [(.menu(MenuAction([])), "Bấm mục trong thanh menu của ứng dụng"), (.shortcut(ShortcutAction("")), "Chạy Shortcut đã tạo trên Mac"), (.http(HTTPAction()), "Gọi webhook"), (.midi(MIDIAction()), "Gửi MIDI qua cổng ảo"),
                       (.appleScript(ScriptAction("")), "Phải duyệt trên Mac"), (.shell(ScriptAction("")), "Phải duyệt trên Mac")]),
     ]
@@ -195,7 +195,7 @@ struct ActionEditorView: View {
             Picker("Thao tác", selection: a.op) { ForEach(AppAction.Op.allCases, id: \.self) { Text($0.label).tag($0) } }
             Button { pickApp = true } label: { LabeledContent("Ứng dụng", value: a.wrappedValue.name.isEmpty ? "Chọn…" : a.wrappedValue.name) }.foregroundStyle(.primary).accessibilityIdentifier("choose-app")
         }
-        Section { TextField("/Applications/Ví dụ.app", text: a.path).autocorrectionDisabled().textInputAutocapitalization(.never) } header: { Text("Hoặc theo đường dẫn") } footer: { Text("Khi có đường dẫn, DeckLink dùng đúng ứng dụng ở đó thay cho lựa chọn trên.") }
+        Section { TextField("/Applications/Ví dụ.app", text: a.path).autocorrectionDisabled().textInputAutocapitalization(.never) } header: { Text("Hoặc theo đường dẫn") } footer: { Text("Khi có đường dẫn, NN Deck dùng đúng ứng dụng ở đó thay cho lựa chọn trên.") }
     }
 
     @ViewBuilder private func web(_ w: Binding<WebAction>) -> some View {
@@ -232,7 +232,7 @@ struct ActionEditorView: View {
     private func script(_ s: Binding<ScriptAction>, _ example: String) -> some View {
         Section {
             TextEditor(text: s.source).font(.system(.callout, design: .monospaced)).frame(minHeight: 140).autocorrectionDisabled().textInputAutocapitalization(.never)
-        } header: { Text("Nội dung") } footer: { Text("Ví dụ: \(example)\n\nScript chỉ chạy khi bạn đã bật “Cho phép chạy Shell và AppleScript” trong DeckLink trên Mac, và duyệt nội dung này tại Mac.") }
+        } header: { Text("Nội dung") } footer: { Text("Ví dụ: \(example)\n\nScript chỉ chạy khi bạn đã bật “Cho phép chạy Shell và AppleScript” trong NN Deck trên Mac, và duyệt nội dung này tại Mac.") }
     }
 
     private func shortcut(_ s: ShortcutAction) -> some View {
@@ -250,7 +250,7 @@ struct ActionEditorView: View {
             Stepper("Kênh: \(m.wrappedValue.channel)", value: m.channel, in: 1...16)
             Stepper("Số: \(m.wrappedValue.number)", value: m.number, in: 0...127)
             if m.wrappedValue.kind != .programChange { Stepper("Giá trị: \(m.wrappedValue.value)", value: m.value, in: 0...127) }
-        } footer: { Text("Trong phần mềm nhận MIDI, chọn thiết bị “DeckLink Pro”.") }
+        } footer: { Text("Trong phần mềm nhận MIDI, chọn thiết bị “NN Deck”.") }
     }
 
     @ViewBuilder private func http(_ h: Binding<HTTPAction>) -> some View {

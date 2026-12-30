@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import ImageIO
 import PhotosUI
 import SwiftUI
@@ -118,7 +118,7 @@ struct ButtonEditorView: View {
                         guard let d = try? await item.loadTransferable(type: Data.self), let cg = RestPhotos.downsample(CGImageSourceCreateWithData(d as CFData, nil), 1600) else { photo = nil; client.toast = "Không đọc được ảnh."; return }
                         let i = UIImage(cgImage: cg)
                         // Logo nền trong được giữ nguyên hình; ảnh chụp thì cho căn lại.
-                        if i.isCutout, let p = i.fittedPNG(512), p.count <= DeckLinkInfo.maxAssetBytes { let id = client.storeAsset(p); edit { $0.icon = .image(id) } } else { crop = CropSource(image: i) }
+                        if i.isCutout, let p = i.fittedPNG(512), p.count <= NNDeckInfo.maxAssetBytes { let id = client.storeAsset(p); edit { $0.icon = .image(id) } } else { crop = CropSource(image: i) }
                         photo = nil
                     }
                 }

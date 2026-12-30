@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 struct ConnectView: View {
@@ -17,8 +17,8 @@ struct ConnectView: View {
             VStack(spacing: 26) {
                 VStack(spacing: 12) {
                     BrandMark(size: 54)
-                    Text("DeckLink Pro").font(.title.bold())
-                    Text("Mở DeckLink Pro trên Mac, chọn “Ghép thiết bị mới”, rồi chọn Mac ở dưới.")
+                    Text("NN Deck").font(.title.bold())
+                    Text("Mở NN Deck trên Mac, chọn “Ghép thiết bị mới”, rồi chọn Mac ở dưới.")
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.padding(.top, 40)
                 VStack(spacing: 10) {
@@ -40,7 +40,7 @@ struct ConnectView: View {
                 }
                 if client.browserDenied {
                     VStack(spacing: 8) {
-                        Text("Có thể iPhone chưa cho phép DeckLink dùng Mạng cục bộ.").font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
+                        Text("Có thể iPhone chưa cho phép NN Deck dùng Mạng cục bộ.").font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
                         Button("Mở Cài đặt iPhone") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
                     }
                 }
@@ -54,7 +54,7 @@ struct ConnectView: View {
 }
 
 struct AddressView: View {
-    var host = "", port = "\(DeckLinkInfo.defaultPort)"
+    var host = "", port = "\(NNDeckInfo.defaultPort)"
     let done: (String, UInt16) -> Void
     @State private var h = ""
     @State private var p = ""
@@ -65,7 +65,7 @@ struct AddressView: View {
                 Section {
                     TextField("192.168.0.10", text: $h).keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never).accessibilityIdentifier("ip-host")
                     TextField("Cổng", text: $p).keyboardType(.numberPad).accessibilityIdentifier("ip-port")
-                } footer: { Text("Xem địa chỉ IP và cổng trong DeckLink Pro trên Mac, mục Tổng quan.") }
+                } footer: { Text("Xem địa chỉ IP và cổng trong NN Deck trên Mac, mục Tổng quan.") }
             }
             .navigationTitle("Địa chỉ của Mac").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -92,7 +92,7 @@ private struct PINView: View {
     var body: some View {
         VStack(spacing: 22) {
             Text("Nhập mã PIN").font(.title2.bold()).padding(.top, 30)
-            Text("Mã 6 số đang hiện trong DeckLink Pro trên \(target.name).").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text("Mã 6 số đang hiện trong NN Deck trên \(target.name).").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             ZStack {
                 TextField("", text: $pin).keyboardType(.numberPad).focused($focused).foregroundStyle(.clear).tint(.clear)
                     .accessibilityLabel("Mã PIN").accessibilityIdentifier("pin")

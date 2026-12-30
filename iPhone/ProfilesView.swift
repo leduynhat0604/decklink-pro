@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -162,7 +162,7 @@ struct ProfileSettingsView: View {
             .onChange(of: photo) { _, item in
                 guard let item else { return }
                 Task {
-                    guard let d = try? await item.loadTransferable(type: Data.self), let j = UIImage(data: d)?.fittedJPEG(1400), j.count <= DeckLinkInfo.maxAssetBytes else {
+                    guard let d = try? await item.loadTransferable(type: Data.self), let j = UIImage(data: d)?.fittedJPEG(1400), j.count <= NNDeckInfo.maxAssetBytes else {
                         client.toast = "Không đọc được ảnh."; return
                     }
                     let a = client.storeAsset(j)

@@ -69,14 +69,14 @@ Khi app đang mở, iPhone không tự khoá. Sau 30 giây không chạm, app ch
 
 ## Các đường kết nối
 
-iPhone tự thử Wi-Fi, các địa chỉ IP đã nhớ của Mac, nối trực tiếp hai máy (không cần router) và cáp USB, rồi dùng đường nối được trước. Xem đường đang dùng ở Cài đặt, Chẩn đoán kết nối. DeckLink Pro phải đang mở trên Mac; nên bật Tự khởi động cùng macOS.
+iPhone tự thử Wi-Fi, các địa chỉ IP đã nhớ của Mac, nối trực tiếp hai máy (không cần router) và cáp USB, rồi dùng đường nối được trước. Xem đường đang dùng ở Cài đặt, Chẩn đoán kết nối. NN Deck phải đang mở trên Mac; nên bật Tự khởi động cùng macOS.
 
 ## Tab Trợ lý
 
-Màn hình Claude chỉ truyền cửa sổ Claude, không truyền ứng dụng khác. Lần đầu macOS sẽ hỏi quyền Ghi màn hình cho DeckLink Pro. Chạm để bấm, vuốt để cuộn, chụm để phóng to. Nút khổ dọc tạm thu cửa sổ Claude lại cho dễ đọc và trả về cỡ cũ khi đóng. Lưu lượng lấy từ tệp Claude và Codex tự ghi trên Mac, có ghi giờ đo; số cũ được tô xám. ChatGPT không ghi lưu lượng trò chuyện trên máy nên không hiện được. Thời tiết chỉ gửi toạ độ làm tròn khoảng 10 km tới Open-Meteo.
+Màn hình Claude chỉ truyền cửa sổ Claude, không truyền ứng dụng khác. Lần đầu macOS sẽ hỏi quyền Ghi màn hình cho NN Deck. Chạm để bấm, vuốt để cuộn, chụm để phóng to. Nút khổ dọc tạm thu cửa sổ Claude lại cho dễ đọc và trả về cỡ cũ khi đóng. Lưu lượng lấy từ tệp Claude và Codex tự ghi trên Mac, có ghi giờ đo; số cũ được tô xám. ChatGPT không ghi lưu lượng trò chuyện trên máy nên không hiện được. Thời tiết chỉ gửi toạ độ làm tròn khoảng 10 km tới Open-Meteo.
 
 ## Nói chuyện với trợ lý
 
-Vào Trợ lý, chạm quả cầu rồi nói bình thường. Trợ lý trả lời xong tự nghe tiếp, và bạn có thể nói chen vào. Mic chỉ mở khi cuộc trò chuyện đang bật và tắt khi rời tab hoặc thoát app. Có thể gọi: Hey Siri, nói chuyện với DeckLink. Siri chỉ mở cuộc trò chuyện, app không thể thay Siri. Đóng app, ngủ máy, dọn thùng rác luôn hỏi lại trên màn hình. Âm thanh có thể được gửi tới Apple để nhận dạng khi iPhone chưa hỗ trợ nhận dạng tiếng Việt trên máy.
+Vào Trợ lý, chạm quả cầu rồi nói bình thường. Trợ lý trả lời xong tự nghe tiếp, và bạn có thể nói chen vào. Mic chỉ mở khi cuộc trò chuyện đang bật và tắt khi rời tab hoặc thoát app. Có thể gọi: Hey Siri, nói chuyện với NN Deck. Siri chỉ mở cuộc trò chuyện, app không thể thay Siri. Đóng app, ngủ máy, dọn thùng rác luôn hỏi lại trên màn hình. Âm thanh có thể được gửi tới Apple để nhận dạng khi iPhone chưa hỗ trợ nhận dạng tiếng Việt trên máy.
 
 Bộ não mặc định là Ollama chạy trên Mac, nội dung không rời máy. Muốn dùng Claude, chạy `claude auth login` trong Terminal rồi chọn Claude ở dưới quả cầu; khi đó nội dung trò chuyện được gửi tới Claude và tính vào lưu lượng của gói.

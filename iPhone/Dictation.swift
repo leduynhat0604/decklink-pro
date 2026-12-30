@@ -1,10 +1,10 @@
 import AVFoundation
-import DeckLinkKit
+import NNDeckKit
 import Speech
 
 /// Mic chạy trên hàng đợi riêng: mở phiên âm thanh có thể mất vài giây và không được làm đứng giao diện.
 private final class Microphone: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "decklink.mic")
+    private let queue = DispatchQueue(label: "nndeck.mic")
     private let engine = AVAudioEngine()
     private var active = false
 
@@ -63,8 +63,8 @@ final class Dictation {
     func start(locale: String) async {
         stop()
         error = nil
-        guard await Self.speechAllowed() else { return error = "Chưa cho phép nhận dạng giọng nói. Mở Cài đặt của iPhone, chọn DeckLink để bật." }
-        guard await AVAudioApplication.requestRecordPermission() else { return error = "Chưa cho phép dùng mic. Mở Cài đặt của iPhone, chọn DeckLink để bật." }
+        guard await Self.speechAllowed() else { return error = "Chưa cho phép nhận dạng giọng nói. Mở Cài đặt của iPhone, chọn NN Deck để bật." }
+        guard await AVAudioApplication.requestRecordPermission() else { return error = "Chưa cho phép dùng mic. Mở Cài đặt của iPhone, chọn NN Deck để bật." }
         guard let r = SFSpeechRecognizer(locale: Locale(identifier: locale)), r.isAvailable else { return error = "Hiện chưa nhận dạng được ngôn ngữ này. Kiểm tra mạng rồi thử lại." }
         recognizer = r
         onDevice = r.supportsOnDeviceRecognition

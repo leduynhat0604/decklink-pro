@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Tab Trợ lý: giờ, thời tiết, tình trạng Mac, lưu lượng AI và màn hình Claude thu nhỏ.
@@ -233,7 +233,7 @@ struct AssistantView: View {
 
     private var missing: String? {
         if !client.isOnline { return "Chưa kết nối Mac." }
-        if oldMac { return "Hãy thoát DeckLink Pro trên Mac rồi mở lại để dùng bản mới." }
+        if oldMac { return "Hãy thoát NN Deck trên Mac rồi mở lại để dùng bản mới." }
         return nil
     }
 

@@ -1,5 +1,5 @@
 @preconcurrency import AVFoundation
-import DeckLinkKit
+import NNDeckKit
 import UIKit
 
 /// Báo khi có tay lại gần trong lúc nghỉ. Cảm biến gần chỉ nhận trong vài cm và thường chỉ chạy khi máy dọc;
@@ -36,7 +36,7 @@ final class HandSensor {
 
 /// Khung hình chỉ được rút thành 16 × 12 số độ sáng ngay trong bộ nhớ; không lưu, không gửi đi đâu.
 private final class HandCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
-    private let session = AVCaptureSession(), queue = DispatchQueue(label: "decklink.hand", qos: .utility)
+    private let session = AVCaptureSession(), queue = DispatchQueue(label: "nndeck.hand", qos: .utility)
     private var approach = HandApproach(), fired = false // chỉ dùng trên queue
     private let near: @Sendable () -> Void
     init(near: @escaping @Sendable () -> Void) { self.near = near }

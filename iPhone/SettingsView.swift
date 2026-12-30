@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -55,7 +55,7 @@ struct SettingsView: View {
             .navigationTitle("Cài đặt").navigationBarTitleDisplayMode(.inline)
             .exporter($export) { client.toast = $0 }
             .importer($importing, client: client)
-            .sheet(isPresented: $address) { AddressView(host: client.mac?.host ?? "", port: "\(client.mac?.port ?? DeckLinkInfo.defaultPort)") { h, p in client.setManualAddress(host: h, port: p); address = false } }
+            .sheet(isPresented: $address) { AddressView(host: client.mac?.host ?? "", port: "\(client.mac?.port ?? NNDeckInfo.defaultPort)") { h, p in client.setManualAddress(host: h, port: p); address = false } }
             .confirmationDialog("Quên Mac này?", isPresented: $forgetting, titleVisibility: .visible) {
                 Button("Quên", role: .destructive) { client.forget() }
             } message: { Text("Bạn cần nhập mã PIN mới để kết nối lại. Cấu hình vẫn còn trên Mac.") }
@@ -95,9 +95,9 @@ struct DiagnosticsView: View {
                         Text(client.isOnline ? (client.route == k ? "Đang dùng" : "Dự phòng") : client.routeResults[k] ?? "Chưa thử").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
                     }.accessibilityElement(children: .combine).accessibilityIdentifier("route-\(k.rawValue)")
                 }
-            } header: { Text("Các đường kết nối") } footer: { Text("DeckLink thử các đường gần như cùng lúc và dùng đường nối được trước. Khi đường đó đứt, app tự chuyển sang đường khác.") }
+            } header: { Text("Các đường kết nối") } footer: { Text("NN Deck thử các đường gần như cùng lúc và dùng đường nối được trước. Khi đường đó đứt, app tự chuyển sang đường khác.") }
             Section("Mac") {
-                row("Quyền Accessibility", client.macStatus.accessibility, client.macStatus.accessibility ? "Đã cấp" : "Mở DeckLink Pro trên Mac để cấp quyền")
+                row("Quyền Accessibility", client.macStatus.accessibility, client.macStatus.accessibility ? "Đã cấp" : "Mở NN Deck trên Mac để cấp quyền")
                 LabeledContent("Chạy script", value: client.macStatus.scriptsAllowed ? "Bật" : "Tắt")
                 LabeledContent("Ứng dụng phía trước", value: client.macStatus.frontApp ?? "—")
             }

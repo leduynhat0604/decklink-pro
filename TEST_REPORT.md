@@ -3,9 +3,6 @@
 Ngày 2026-12-29 · Mac Studio M2 Max, macOS 27.0.1 · iPhone 13 Pro **giả lập**.
 Ký hiệu: ĐẠT = đã chạy và có bằng chứng. MỘT PHẦN = phần lõi đạt, chưa thử trong điều kiện thật. CHƯA = chưa chạy.
 
-## Kiểm tra dự án cũ
-Thư mục `~/Documents/Codex/2026-11-27/new-chat/` không tồn tại. Đã tìm trong Documents/Codex, thư mục người dùng và ổ T7, không có bản nào. Không đọc được Thùng rác vì thiếu quyền. Vì vậy **không tái hiện được** lỗi `listen EPERM`; việc nó do môi trường cách ly của công cụ cũ chỉ là phỏng đoán. Bản mới mở được cổng 47800 và nhận kết nối trong máy.
-
 ## Kết quả tự động
 | Bộ | Kết quả |
 |---|---|
@@ -65,7 +62,7 @@ Trình giả lập với Mac thật: chạm Finder thì macOS báo Finder lên t
 
 ## Nhiều đường kết nối (2026-12-29)
 
-iPhone 13 Pro thật, ép dùng riêng từng đường: Wi-Fi đạt, cáp USB đạt. Địa chỉ đã nhớ: đạt trong bài kiểm thử tự động, chưa thử trên iPhone. Trực tiếp hai máy: chưa thử, cần mở lại DeckLink Pro trên Mac. Mac tắt DeckLink Pro: app báo đúng lý do và tự nối lại khi mở (kiểm thử tự động).
+iPhone 13 Pro thật, ép dùng riêng từng đường: Wi-Fi đạt, cáp USB đạt. Địa chỉ đã nhớ: đạt trong bài kiểm thử tự động, chưa thử trên iPhone. Trực tiếp hai máy: chưa thử, cần mở lại NN Deck trên Mac. Mac tắt NN Deck: app báo đúng lý do và tự nối lại khi mở (kiểm thử tự động).
 
 ## Tab Trợ lý (2026-12-29)
 

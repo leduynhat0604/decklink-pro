@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Mọi ứng dụng cài trên Mac: đang mở, hay dùng, rồi tất cả. Danh sách do Mac gửi nên app mới cài tự hiện ra. Chạm để mở hoặc chuyển sang.

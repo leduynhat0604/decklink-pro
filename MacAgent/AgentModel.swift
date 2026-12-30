@@ -1,6 +1,6 @@
 import AppKit
-import DeckLinkAgentCore
-import DeckLinkKit
+import NNDeckAgentCore
+import NNDeckKit
 import Observation
 import ServiceManagement
 
@@ -29,14 +29,14 @@ final class AgentModel: AgentHost {
         scriptsAllowed = d.bool(forKey: "scriptsAllowed")
         approved = d.dictionary(forKey: "approvedScripts") as? [String: String] ?? [:]
         let env = ProcessInfo.processInfo.environment
-        let home = env["DECKLINK_HOME"].map { URL(fileURLWithPath: $0) }
+        let home = env["NNDECK_HOME"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("DeckLinkPro")
         do {
             let config = try ConfigStore(directory: home) { SampleProfiles.all() }
-            let devices = try DeviceStore(directory: home, secrets: KeychainStore(service: env["DECKLINK_HOME"] == nil ? "DeckLink Pro" : "DeckLink Pro Test"))
+            let devices = try DeviceStore(directory: home, secrets: KeychainStore(service: env["NNDECK_HOME"] == nil ? "DeckLink Pro" : "DeckLink Pro Test"))
             let performer = MacPerformer()
             let s = AgentServer(name: Host.current().localizedName ?? "Mac", version: Self.version,
-                                port: env["DECKLINK_PORT"].flatMap(UInt16.init) ?? DeckLinkInfo.defaultPort,
+                                port: env["NNDECK_PORT"].flatMap(UInt16.init) ?? NNDeckInfo.defaultPort,
                                 config: config, devices: devices, performer: performer)
             server = s
             fatalError = nil
@@ -90,7 +90,7 @@ final class AgentModel: AgentHost {
         server?.beginPairing()
         #if DEBUG
         // Cho kiểm thử tự động đọc PIN; không có trong bản phát hành.
-        if let f = ProcessInfo.processInfo.environment["DECKLINK_PIN_FILE"], let pin = server?.pairing?.pin {
+        if let f = ProcessInfo.processInfo.environment["NNDECK_PIN_FILE"], let pin = server?.pairing?.pin {
             try? Data(pin.utf8).write(to: URL(fileURLWithPath: f))
         }
         #endif
@@ -140,7 +140,7 @@ final class AgentModel: AgentHost {
         let r: NSApplication.ModalResponse = await withCheckedContinuation { c in
             let host = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 1), styleMask: [.titled], backing: .buffered, defer: false)
             host.isReleasedWhenClosed = false
-            host.title = "DeckLink Pro"
+            host.title = "NN Deck"
             host.level = .floating
             host.center()
             host.makeKeyAndOrderFront(nil)

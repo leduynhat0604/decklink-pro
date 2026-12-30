@@ -1,5 +1,5 @@
 import AVFoundation
-import DeckLinkKit
+import NNDeckKit
 import Observation
 import Speech
 
@@ -52,7 +52,7 @@ final class Conversation {
         client.onChat = { [weak self] id, e in self?.received(id, e) }
         guard speaks else { phase = .listening; return }
         guard await Self.speechAllowed(), await AVAudioApplication.requestRecordPermission() else {
-            problem = "Cần cho phép Mic và Nhận dạng giọng nói. Mở Cài đặt của iPhone, chọn DeckLink để bật."; phase = .off; return
+            problem = "Cần cho phép Mic và Nhận dạng giọng nói. Mở Cài đặt của iPhone, chọn NN Deck để bật."; phase = .off; return
         }
         recognizer = SFSpeechRecognizer(locale: Locale(identifier: "vi-VN"))
         guard recognizer?.isAvailable == true else { problem = "Chưa nhận dạng được tiếng Việt lúc này. Kiểm tra mạng rồi thử lại."; phase = .off; return }

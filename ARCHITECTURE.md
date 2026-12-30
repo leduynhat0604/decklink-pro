@@ -8,8 +8,8 @@ ConfigReplica ◀──── đồng bộ ────▶ ConfigStore (bản ch
 
 | Thư mục | Vai trò |
 |---|---|
-| `Packages/DeckLinkKit/Sources/DeckLinkKit` | Dùng chung: mô hình, action, mã hoá, giao thức, client, bản sao cấu hình, profile mẫu |
-| `Packages/DeckLinkKit/Sources/DeckLinkAgentCore` | Máy chủ, kho cấu hình, thiết bị, bộ chạy action, thực thi trên macOS |
+| `Packages/NNDeckKit/Sources/NNDeckKit` | Dùng chung: mô hình, action, mã hoá, giao thức, client, bản sao cấu hình, profile mẫu |
+| `Packages/NNDeckKit/Sources/NNDeckAgentCore` | Máy chủ, kho cấu hình, thiết bị, bộ chạy action, thực thi trên macOS |
 | `MacAgent`, `iPhone` | Giao diện hai ứng dụng |
 | `iPhoneUITests`, `Tools/ui-test.sh` | Kiểm thử giao diện với Mac Agent thật |
 
@@ -38,7 +38,7 @@ Các nút gửi phím và chữ chạy theo hàng đợi nên không xen vào nh
 ## Đèn RGB
 | Thành phần | Vai trò |
 |---|---|
-| `RGBGradientEngine`, `RGBSettings` (DeckLinkKit) | Vòng màu liền mạch, vị trí theo chu vi, tuỳ chọn; có kiểm thử |
+| `RGBGradientEngine`, `RGBSettings` (NNDeckKit) | Vòng màu liền mạch, vị trí theo chu vi, tuỳ chọn; có kiểm thử |
 | `RGBBorder`, `RGBController` (iPhone) | Lớp Core Animation và lưu tuỳ chọn |
 | `NeonButton` (iPhone) | Màu nhấn, quầng sáng vẽ sẵn, hiệu ứng bấm |
 

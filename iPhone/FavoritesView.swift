@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Nút yêu thích từ mọi profile. Danh sách lưu trên iPhone này, theo mã nút.

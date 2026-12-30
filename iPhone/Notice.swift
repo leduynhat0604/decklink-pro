@@ -1,7 +1,7 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
-/// Chỉ hiện khi có việc cần biết: mất kết nối, hoặc DeckLink Pro trên Mac có bản mới. Máy ngang rút lại còn một nút.
+/// Chỉ hiện khi có việc cần biết: mất kết nối, hoặc NN Deck trên Mac có bản mới. Máy ngang rút lại còn một nút.
 struct Notice: View {
     let compact: Bool
     @Environment(DeckClient.self) private var client
@@ -17,10 +17,10 @@ struct Notice: View {
         } else if fresh {
             if compact {
                 RailButton(icon: "arrow.down.circle.fill", label: "Khởi động lại sang bản mới", tint: .green) { asking = true }.accessibilityIdentifier("restart-agent")
-                    .alert("Khởi động lại DeckLink Pro trên Mac?", isPresented: $asking) {
+                    .alert("Khởi động lại NN Deck trên Mac?", isPresented: $asking) {
                         Button("Để sau", role: .cancel) {}
                         Button("Khởi động lại") { client.restartAgent() }
-                    } message: { Text("Bản mới đã nằm sẵn trên Mac. Chỉ ứng dụng DeckLink Pro khởi động lại, không phải máy Mac.") }
+                    } message: { Text("Bản mới đã nằm sẵn trên Mac. Chỉ ứng dụng NN Deck khởi động lại, không phải máy Mac.") }
             } else { update }
         }
     }
@@ -38,7 +38,7 @@ struct Notice: View {
     private var update: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.down.circle.fill").foregroundStyle(.green)
-            Text("DeckLink Pro trên Mac có bản mới").font(.system(size: 12.5)).frame(maxWidth: .infinity, alignment: .leading)
+            Text("NN Deck trên Mac có bản mới").font(.system(size: 12.5)).frame(maxWidth: .infinity, alignment: .leading)
             Button("Khởi động lại") { client.restartAgent() }.font(.system(size: 13, weight: .semibold)).buttonStyle(.bordered).accessibilityIdentifier("restart-agent")
         }
         .padding(.horizontal, 14).frame(minHeight: 44).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, 14).padding(.vertical, 4)

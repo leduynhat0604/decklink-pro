@@ -41,10 +41,10 @@ final class Updater {
     func restart() throws {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        let testing = ProcessInfo.processInfo.environment["DECKLINK_HOME"] != nil // `open` không truyền biến môi trường
+        let testing = ProcessInfo.processInfo.environment["NNDECK_HOME"] != nil // `open` không truyền biến môi trường
         p.arguments = ["-c", "n=0; while /bin/kill -0 \"$1\" 2>/dev/null && [ $n -lt 100 ]; do /bin/sleep 0.1; n=$((n+1)); done; "
                        + (testing ? "exec \"$3\"" : "exec /usr/bin/open -g \"$2\" --args -quiet"),
-                       "decklink", "\(ProcessInfo.processInfo.processIdentifier)", bundle.path, executable?.path ?? ""]
+                       "nndeck", "\(ProcessInfo.processInfo.processIdentifier)", bundle.path, executable?.path ?? ""]
         try p.run()
         NSApp.terminate(nil)
     }

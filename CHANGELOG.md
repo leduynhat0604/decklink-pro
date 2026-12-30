@@ -1,5 +1,8 @@
 # Lịch sử thay đổi
 
+## Đổi tên thành NN Deck (2026-12-30)
+- Tên cũ là DeckLink Pro. Mã app, thư mục dữ liệu và giao thức giữ tên cũ để không mất ghép đôi và các phím đã tạo.
+
 ## Phím tuỳ chỉnh và thanh công cụ (2026-12-30)
 - Cài đặt có mục Phím tuỳ chỉnh: xem mọi phím của một profile, tạo phím mới, gán chức năng và hình đại diện.
 - Hình đại diện lấy từ thư viện ảnh (kéo và phóng để căn), biểu tượng, logo ứng dụng, emoji hoặc chỉ chữ. Logo PNG nền trong giữ nguyên hình.
@@ -21,9 +24,9 @@
 - Nút kính tối viền neon theo màu riêng, bừng sáng khi bấm. Chiều ngang nút rộng hơn.
 - Thanh dưới: Deck, Profile, Yêu thích, Cài đặt. Đổi profile vẫn chỉ một chạm.
 - Giao diện ngang riêng: lưới dùng hết chiều cao, các tab và nút Nói, Phím tắt, Chụp nằm ở hai bên. Xoay máy không đóng bảng đang mở.
-- Khi có bản mới trên Mac, iPhone và Mac hiện nút Khởi động lại DeckLink Pro.
+- Khi có bản mới trên Mac, iPhone và Mac hiện nút Khởi động lại NN Deck.
 - Trợ lý chạy trên Mac không còn chen chữ Trung hay chữ Nga vào câu tiếng Việt.
-- Phím kiểu Stream Deck: logo thật của ứng dụng phủ kín phím, không hiện tên (bật lại trong Cài đặt, mục Giao diện). Lệnh không có biểu tượng rõ nghĩa thì dùng chữ lớn làm hình.
+- Phím logo lớn: logo thật của ứng dụng phủ kín phím, không hiện tên (bật lại trong Cài đặt, mục Giao diện). Lệnh không có biểu tượng rõ nghĩa thì dùng chữ lớn làm hình.
 - Trợ lý nói chuyện rảnh tay bằng tiếng Việt, chen lời được, làm việc trên Mac, mở bằng Siri. Bộ não là Ollama trên Mac hoặc Claude nếu lệnh claude đã đăng nhập.
 - Tab Ứng dụng hiện mọi app cài trên Mac, có tìm kiếm và nhóm hay dùng.
 - Nút Phím tắt: đọc phím tắt thật từ menu của app đang mở, giữ để ghim lên Deck.

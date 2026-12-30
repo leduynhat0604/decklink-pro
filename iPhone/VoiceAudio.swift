@@ -3,7 +3,7 @@ import Speech
 
 /// Mic và loa trong cùng một bộ máy âm thanh, để iPhone tự khử tiếng của chính trợ lý và người dùng chen lời được.
 final class VoiceAudio: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "decklink.voice")
+    private let queue = DispatchQueue(label: "nndeck.voice")
     private var engine = AVAudioEngine()
     private var player = AVAudioPlayerNode()
     private let synth = AVSpeechSynthesizer()

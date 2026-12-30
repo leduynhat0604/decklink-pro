@@ -1,6 +1,6 @@
 import AppKit
-import DeckLinkAgentCore
-import DeckLinkKit
+import NNDeckAgentCore
+import NNDeckKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -64,7 +64,7 @@ private struct OverviewPane: View {
     var body: some View {
         Form {
             if model.updateReady {
-                Section { HStack { Label("Đã có bản mới", systemImage: "arrow.down.circle.fill"); Spacer(); Button("Khởi động lại DeckLink Pro") { model.restartForUpdate() }.buttonStyle(.borderedProminent) } }
+                Section { HStack { Label("Đã có bản mới", systemImage: "arrow.down.circle.fill"); Spacer(); Button("Khởi động lại NN Deck") { model.restartForUpdate() }.buttonStyle(.borderedProminent) } }
             }
             Section("Trạng thái") {
                 StatusRow(ok: listening.1, title: "Máy chủ", detail: listening.0)
@@ -111,7 +111,7 @@ private struct PairingCard: View {
     var body: some View {
         Section("Ghép đôi iPhone") {
             VStack(spacing: 10) {
-                Text("Mở DeckLink trên iPhone, chọn Mac này rồi nhập mã").foregroundStyle(.secondary)
+                Text("Mở NN Deck trên iPhone, chọn Mac này rồi nhập mã").foregroundStyle(.secondary)
                 Text(window.pin.prefix(3) + " " + window.pin.suffix(3))
                     .font(.system(size: 46, weight: .semibold, design: .rounded)).monospacedDigit().textSelection(.enabled)
                     .accessibilityLabel("Mã PIN \(window.pin.map(String.init).joined(separator: " "))")
@@ -286,7 +286,7 @@ private struct SecurityPane: View {
                     }
                 }
             }
-            Section("Cách DeckLink bảo vệ Mac") {
+            Section("Cách NN Deck bảo vệ Mac") {
                 Label("Chỉ iPhone đã ghép đôi bằng mã PIN mới gửi được lệnh.", systemImage: "iphone.badge.checkmark")
                 Label("Mọi dữ liệu trong Wi-Fi được mã hoá, khoá lưu trong Keychain.", systemImage: "lock.fill")
                 Label("Lệnh cũ hoặc bị phát lại sẽ bị bỏ qua.", systemImage: "clock.badge.xmark")

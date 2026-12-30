@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Phím tắt thật của ứng dụng đang ở phía trước trên Mac, đọc từ thanh menu của chính nó. Chạm để chạy, giữ để ghim lên Deck.

@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 import UIKit
 
@@ -48,7 +48,7 @@ struct Artwork {
     }
 }
 
-/// Phím kiểu Stream Deck: màn hình phủ kín, viền nhựa đen và mặt kính.
+/// Phím logo lớn: màn hình phủ kín, viền nhựa đen và mặt kính.
 struct KeyCap<Screen: View>: View {
     let frame: CGSize
     @ViewBuilder let screen: Screen

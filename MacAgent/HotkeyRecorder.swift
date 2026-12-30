@@ -1,5 +1,5 @@
 import AppKit
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Bảng nổi trên Mac, ghi lại tổ hợp phím tiếp theo mà người dùng bấm trên bàn phím thật.

@@ -1,17 +1,17 @@
 #!/bin/zsh
-# Dựng DeckLink Pro cho Mac rồi chép vào thư mục Ứng dụng.
+# Dựng NN Deck cho Mac rồi chép vào thư mục Ứng dụng.
 # Cách dùng: zsh Tools/cai-mac.sh
 set -e
 cd "${0:A:h}/.."
-DEST=${DEST:-/Applications}; OUT=build.noindex/cai; NAME="DeckLink Pro.app"
+DEST=${DEST:-/Applications}; OUT=build.noindex/cai; NAME="NN Deck.app"
 
 if ! xcodebuild -version >/dev/null 2>&1; then
   echo "Chưa dùng được Xcode. Hãy cài Xcode từ App Store, mở nó một lần và đồng ý điều khoản, rồi chạy lại."
   echo "Nếu đã làm vậy mà vẫn báo lỗi, chạy: sudo xcode-select -s /Applications/Xcode.app"
   exit 1
 fi
-if [[ $DEST == /Applications ]] && pgrep -xq "DeckLink Pro"; then
-  echo "DeckLink Pro đang mở. Hãy thoát app (⌘Q) rồi chạy lại."; exit 1
+if [[ $DEST == /Applications ]] && pgrep -xq "NN Deck"; then
+  echo "NN Deck đang mở. Hãy thoát app (⌘Q) rồi chạy lại."; exit 1
 fi
 
 # Có chứng chỉ Apple Development thì ký bằng nó, để lần cập nhật sau không phải cấp quyền lại. Không có thì ký tạm trên máy này.
@@ -24,7 +24,7 @@ fi
 
 echo "Đang dựng, lần đầu có thể mất vài phút…"
 mkdir -p $OUT
-if ! xcodebuild -scheme DeckLinkMac -configuration Release -derivedDataPath $OUT $SIGN build >$OUT/nhat-ky.txt 2>&1; then
+if ! xcodebuild -scheme NNDeckMac -configuration Release -derivedDataPath $OUT $SIGN build >$OUT/nhat-ky.txt 2>&1; then
   echo "Dựng không thành công. Các lỗi:"; grep -E "error:" $OUT/nhat-ky.txt | sort -u | head; echo "Nhật ký đầy đủ: $PWD/$OUT/nhat-ky.txt"; exit 1
 fi
 APP="$OUT/Build/Products/Release/$NAME"
@@ -32,4 +32,4 @@ codesign --verify --deep --strict "$APP"
 # Bản cũ được giữ lại cho tới khi chép xong bản mới.
 if [[ -e "$DEST/$NAME" ]]; then mv "$DEST/$NAME" "$OUT/ban-cu-$(date +%Y%m%d-%H%M%S).app"; fi
 ditto "$APP" "$DEST/$NAME"
-echo "Xong. Mở DeckLink Pro trong $DEST."
+echo "Xong. Mở NN Deck trong $DEST."

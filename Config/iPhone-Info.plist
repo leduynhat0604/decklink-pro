@@ -11,7 +11,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Nếu bạn bật nhận tay, camera trước chỉ xem có tay lại gần khi màn hình đang nghỉ, không lưu hình.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>DeckLink cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
+	<string>NN Deck cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Dùng vị trí gần đúng để hiện thời tiết nơi bạn đang ở.</string>
 	<key>NSMicrophoneUsageDescription</key>

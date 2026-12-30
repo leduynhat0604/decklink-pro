@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Mọi phím của một profile dưới dạng danh sách: thấy ngay phím làm gì, chạm để đổi chức năng hoặc ảnh.

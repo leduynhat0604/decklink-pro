@@ -24,7 +24,7 @@ final class Weather: NSObject, CLLocationManagerDelegate {
         if let n = now, Date().timeIntervalSince(n.at) < 900 { return }
         switch manager.authorizationStatus {
         case .notDetermined: needsPermission = true
-        case .denied, .restricted: needsPermission = false; problem = "Chưa cho phép vị trí. Mở Cài đặt của iPhone, chọn DeckLink rồi bật Vị trí."
+        case .denied, .restricted: needsPermission = false; problem = "Chưa cho phép vị trí. Mở Cài đặt của iPhone, chọn NN Deck rồi bật Vị trí."
         default: needsPermission = false; if !loading { loading = true; manager.requestLocation() }
         }
     }

@@ -1,5 +1,5 @@
 import AVFoundation
-import DeckLinkKit
+import NNDeckKit
 import Photos
 import PhotosUI
 import SwiftUI
@@ -28,7 +28,7 @@ struct RestSettingsView: View {
                     Picker("Nghỉ sau", selection: $after) { Text("30 giây").tag(30); ForEach([1, 2, 5, 10, 15, 30], id: \.self) { Text("\($0) phút").tag($0 * 60) } }
                     Button("Xem thử ngay", systemImage: "play.fill") { RestScreen.shared.begin() }.accessibilityIdentifier("rest-preview")
                 }
-            } footer: { Text("Khi DeckLink đang mở, màn hình không tự tắt. Không chạm trong khoảng thời gian này thì ảnh được trình chiếu. Đang nói chuyện với trợ lý hay xem màn hình Claude thì không nghỉ.") }
+            } footer: { Text("Khi NN Deck đang mở, màn hình không tự tắt. Không chạm trong khoảng thời gian này thì ảnh được trình chiếu. Đang nói chuyện với trợ lý hay xem màn hình Claude thì không nghỉ.") }
 
             Section {
                 ScrollView(.horizontal) {
@@ -40,7 +40,7 @@ struct RestSettingsView: View {
                     .frame(height: photos.files.isEmpty && photos.adding == 0 ? 0 : 96)
                 Button("Thêm ảnh", systemImage: "plus") { picking = true }.accessibilityIdentifier("rest-add")
                 Toggle("Dùng cả album Mục yêu thích của iPhone", isOn: .init(get: { album }, set: setAlbum))
-            } header: { Text("Ảnh (\(photos.files.count))") } footer: { Text("Ảnh thêm vào được chép vào DeckLink và chỉ nằm trên iPhone này. Xoá ở đây không xoá ảnh gốc.") }
+            } header: { Text("Ảnh (\(photos.files.count))") } footer: { Text("Ảnh thêm vào được chép vào NN Deck và chỉ nằm trên iPhone này. Xoá ở đây không xoá ảnh gốc.") }
 
             Section("Trình chiếu") {
                 Picker("Mỗi ảnh", selection: $slide) { ForEach([5, 10, 15, 30, 60], id: \.self) { Text($0 < 60 ? "\($0) giây" : "1 phút").tag($0) } }
@@ -78,11 +78,11 @@ struct RestSettingsView: View {
 
     private func setCamera(_ v: Bool) {
         guard v else { camera = false; return }
-        Task { if await AVCaptureDevice.requestAccess(for: .video) { camera = true } else { denied = "DeckLink chưa được dùng camera" } }
+        Task { if await AVCaptureDevice.requestAccess(for: .video) { camera = true } else { denied = "NN Deck chưa được dùng camera" } }
     }
     private func setAlbum(_ v: Bool) {
         guard v else { album = false; return }
-        Task { _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite); if RestPhotos.albumAllowed { album = true } else { denied = "DeckLink chưa được xem ảnh" } }
+        Task { _ = await PHPhotoLibrary.requestAuthorization(for: .readWrite); if RestPhotos.albumAllowed { album = true } else { denied = "NN Deck chưa được xem ảnh" } }
     }
 }
 

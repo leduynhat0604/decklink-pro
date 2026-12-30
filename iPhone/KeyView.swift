@@ -1,4 +1,4 @@
-import DeckLinkKit
+import NNDeckKit
 import SwiftUI
 
 /// Mặt nút: màu nền, biểu tượng, tên và trạng thái chạy.
