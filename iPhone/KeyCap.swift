@@ -73,10 +73,11 @@ struct KeyCap<Screen: View>: View {
 /// Logo phủ kín một phím.
 struct ArtworkView: View {
     let art: Artwork
+    var back: [Color]?
     var body: some View {
         GeometryReader { g in
             ZStack {
-                art.edge
+                if !art.full, let back { LinearGradient(colors: back, startPoint: .topLeading, endPoint: .bottomTrailing) } else { art.edge }
                 if art.full { Image(uiImage: art.image).resizable().interpolation(.high).scaledToFill() }
                 else { Image(uiImage: art.image).resizable().interpolation(.high).scaledToFit().padding(min(g.size.width, g.size.height) * 0.14) }
             }.frame(width: g.size.width, height: g.size.height).clipped()

@@ -436,7 +436,7 @@ struct DeckView: View {
 
     private func create(_ p: Profile, _ page: Page, _ slot: Int) {
         Haptics.long()
-        let b = DeckButton(slot: slot, title: "Nút mới", icon: .symbol("app.dashed"))
+        let b = DeckButton.blank(slot)
         client.edit(p.id) { $0.addButton(b, pageID: page.id) }
         target = EditTarget(profileID: p.id, buttonID: b.id, isNew: true)
     }

@@ -244,6 +244,31 @@ final class DeckLinkUITests: XCTestCase {
         sleep(2); shot("91-doc-tro-lai")
     }
 
+    func testD_CustomKeys() {
+        app.launch()
+        online()
+        el("tab-settings").tap(); wait("custom-keys").tap()
+        let before = hits("rieng")
+        wait("new-key").tap(); wait("pic-photo"); shot("B0-phim-moi")
+        el("pic-photo").tap()
+        let img = app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'PXGGridLayout'")).element(boundBy: 1)
+        XCTAssertTrue(img.waitForExistence(timeout: 20))
+        img.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        wait("crop", 15).pinch(withScale: 1.6, velocity: 1); sleep(1); shot("B1-can-anh")
+        el("crop-done").tap()
+        waitUntil("đóng bảng căn ảnh") { !self.el("crop").exists }
+        addHTTP("rieng"); sleep(1); shot("B2-da-gan")
+        type("Phím riêng", into: reveal("button-title"))
+        el("editor-done").tap()
+        wait("customkey-Phím riêng"); sleep(1); XCTAssertTrue(el("customkey-Phím riêng").isHittable); shot("B3-danh-sach")
+        // Còn nguyên sau khi mở lại, và chạy thật trên Mac.
+        app.terminate(); app.launch(); online()
+        for _ in 0..<6 where !el("key-Phím riêng").exists || !el("key-Phím riêng").isHittable { if el("page-next").exists { el("page-next").tap(); sleep(1) } }
+        shot("B4-tren-deck")
+        wait("key-Phím riêng").tap()
+        waitUntil("Mac chạy") { self.hits("rieng") == before + 1 }
+    }
+
     func testC_RestAfter30s() {
         app.launch()
         online()

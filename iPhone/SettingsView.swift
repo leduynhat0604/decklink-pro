@@ -17,6 +17,10 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink { CustomKeysView() } label: { Label("Phím tuỳ chỉnh", systemImage: "square.grid.3x3.square") }.accessibilityIdentifier("custom-keys")
+                    NavigationLink { RestSettingsView() } label: { Label("Màn hình nghỉ", systemImage: "photo.on.rectangle.angled") }.accessibilityIdentifier("rest-settings")
+                }
                 Section("Kết nối") {
                     LabeledContent("Mac", value: client.mac?.name ?? "—")
                     LabeledContent("Trạng thái") { Text(client.isOnline ? "Online qua \(client.route?.title ?? "mạng")" : "Offline").foregroundStyle(client.isOnline ? .green : .orange) }
@@ -30,7 +34,6 @@ struct SettingsView: View {
                     NavigationLink { RGBSettingsView() } label: { Label("Đèn RGB", systemImage: "light.strip.2") }.accessibilityIdentifier("rgb-settings")
                 }
                 Section {
-                    NavigationLink { RestSettingsView() } label: { Label("Màn hình nghỉ", systemImage: "photo.on.rectangle.angled") }.accessibilityIdentifier("rest-settings")
                     Toggle("Giữ màn hình luôn sáng", isOn: $keepAwake).disabled(restOn)
                 } footer: { if restOn { Text("Màn hình nghỉ đang bật nên màn hình luôn được giữ sáng.") } }
                 Section("Sử dụng") {

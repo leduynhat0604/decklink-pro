@@ -36,7 +36,7 @@ struct KeyFace: View {
             if RGBController.shared.settings.buttonGlow, !dimmed { GlowLayer(hex: button.color, radius: Self.radius(frame)).opacity(0.55) }
             KeyCap(frame: frame) {
                 ZStack {
-                    if let artwork { ArtworkView(art: artwork) } else {
+                    if let artwork { ArtworkView(art: artwork, back: { if case .image = button.icon { Neon.fill(button.color) } else { nil } }()) } else {
                         LinearGradient(colors: Neon.fill(button.color), startPoint: .topLeading, endPoint: .bottomTrailing)
                         glyph.foregroundStyle(.white).shadow(color: .black.opacity(0.25), radius: 2, y: 1).offset(y: hasTitle ? -size * 0.08 : 0)
                     }

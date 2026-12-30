@@ -1,4 +1,5 @@
 import DeckLinkKit
+import ImageIO
 import PhotosUI
 import SwiftUI
 
@@ -6,7 +7,11 @@ struct ButtonEditorView: View {
     let target: EditTarget
     @Environment(DeckClient.self) private var client
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("showNames") private var showNames = false
     @State private var photo: PhotosPickerItem?
+    @State private var picking = false
+    @State private var crop: CropSource?
+    @State private var askEmoji = false
     @State private var sheet: Sheet?
     @State private var deleting = false
     @State private var confirmTest = false
@@ -36,22 +41,18 @@ struct ButtonEditorView: View {
                 List {
                     Section {
                         if !wide { KeyFace(button: b, size: 116, state: client.runs[b.id]).frame(maxWidth: .infinity).listRowBackground(Color.clear) }
-                        TextField("Tên nút", text: bind(\.title, "")).accessibilityIdentifier("button-title")
-                        Toggle("Hiện tên", isOn: bind(\.showTitle, true))
-                    }
+                        HStack(spacing: 8) {
+                            chip("Ảnh", "photo.fill", "pic-photo") { picking = true }
+                            chip("Biểu tượng", "square.grid.2x2.fill", "pic-symbol") { sheet = .symbol }
+                            chip("Logo app", "app.badge.fill", "pic-app") { sheet = .appIcon }
+                            chip("Emoji", "face.smiling.inverse", "pic-emoji") { emoji = ""; askEmoji = true }
+                            chip("Chỉ chữ", "textformat", "pic-none") { edit { $0.icon = .none } }
+                        }.buttonStyle(.plain).listRowSeparator(.hidden)
+                        TextField("Tên phím", text: bind(\.title, "")).accessibilityIdentifier("button-title")
+                        if showNames { Toggle("Hiện tên", isOn: bind(\.showTitle, true)) }
+                    } header: { Text("Hình đại diện") }
                     actions(b, long: false)
                     actions(b, long: true)
-                    Section("Biểu tượng") {
-                        Button("Chọn biểu tượng", systemImage: "square.grid.2x2") { sheet = .symbol }
-                        PhotosPicker(selection: $photo, matching: .images) { Label("Chọn hình ảnh", systemImage: "photo") }
-                        Button("Lấy biểu tượng ứng dụng", systemImage: "app.badge") { sheet = .appIcon }
-                        HStack {
-                            Label("Emoji", systemImage: "face.smiling")
-                            TextField("🎬", text: $emoji).multilineTextAlignment(.trailing)
-                                .onChange(of: emoji) { _, v in if let c = v.last { if v.count > 1 { emoji = String(c) }; edit { $0.icon = .emoji(String(c)) } } }
-                        }
-                        Button("Không dùng biểu tượng", systemImage: "nosign") { edit { $0.icon = .none } }
-                    }
                     Section("Màu nền") {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 10)], spacing: 10) {
                             ForEach(Theme.palette, id: \.self) { c in
@@ -69,15 +70,17 @@ struct ButtonEditorView: View {
                     }
                     Section {
                         Button("Nhân bản nút", systemImage: "plus.square.on.square") {
-                            let c = client.view.container
-                            client.edit(target.profileID) { $0.duplicateButton(target.buttonID, in: c) }
+                            client.edit(target.profileID) { p in
+                                let f = p.folders.first { $0.pages.contains { $0.buttons.contains { $0.id == target.buttonID } } }
+                                p.duplicateButton(target.buttonID, in: f.map { .folder($0.id) } ?? .root)
+                            }
                             dismiss()
                         }
                         Button("Xoá nút", systemImage: "trash", role: .destructive) { deleting = true }.accessibilityIdentifier("delete-button")
                     }
                 }
                 }
-                .navigationTitle(target.isNew ? "Nút mới" : "Sửa nút").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(target.isNew ? "Phím mới" : "Sửa phím").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Chạy thử", systemImage: "play.fill") {
@@ -101,12 +104,21 @@ struct ButtonEditorView: View {
                     Button("Huỷ", role: .cancel) {}
                     Button("Chạy", role: .destructive) { _ = client.test(b, profileID: target.profileID, confirmed: true) }
                 }
+                .photosPicker(isPresented: $picking, selection: $photo, matching: .images)
+                .staysAwake(picking)
+                .sheet(item: $crop) { c in CropSheet(image: c.image) { d in let id = client.storeAsset(d); edit { $0.icon = .image(id) } } }
+                .alert("Chọn emoji", isPresented: $askEmoji) {
+                    TextField("🎬", text: $emoji)
+                    Button("Huỷ", role: .cancel) {}
+                    Button("Dùng") { if let c = emoji.trimmingCharacters(in: .whitespaces).last { edit { $0.icon = .emoji(String(c)) } } }
+                }
                 .onChange(of: photo) { _, item in
                     guard let item else { return }
                     Task {
-                        guard let d = try? await item.loadTransferable(type: Data.self), let j = UIImage(data: d)?.squareJPEG(384) else { client.toast = "Không đọc được ảnh."; return }
-                        let id = client.storeAsset(j)
-                        edit { $0.icon = .image(id) }
+                        guard let d = try? await item.loadTransferable(type: Data.self), let cg = RestPhotos.downsample(CGImageSourceCreateWithData(d as CFData, nil), 1600) else { photo = nil; client.toast = "Không đọc được ảnh."; return }
+                        let i = UIImage(cgImage: cg)
+                        // Logo nền trong được giữ nguyên hình; ảnh chụp thì cho căn lại.
+                        if i.isCutout, let p = i.fittedPNG(512), p.count <= DeckLinkInfo.maxAssetBytes { let id = client.storeAsset(p); edit { $0.icon = .image(id) } } else { crop = CropSource(image: i) }
                         photo = nil
                     }
                 }
@@ -114,9 +126,20 @@ struct ButtonEditorView: View {
         }
         .interactiveDismissDisabled(false)
         .onDisappear {
-            // Nút vừa tạo mà chưa đặt gì thì bỏ đi, tránh để lại nút rỗng.
-            if target.isNew, let b = button, b.actions.isEmpty, b.longPress.isEmpty, b.title == "Nút mới" { client.edit(target.profileID) { $0.deleteButton(b.id) } }
+            // Nút vừa tạo mà chưa đặt gì thì bỏ đi, tránh để lại nút rỗng; có chức năng mà chưa đặt tên thì lấy tên theo chức năng.
+            guard target.isNew, let b = button else { return }
+            if b.isBlank { client.edit(target.profileID) { $0.deleteButton(b.id) } }
+            else if b.title == DeckButton.blankTitle, let a = b.actions.first?.action { edit { $0.title = String(a.summary(client.config.profile(target.profileID), client.config).prefix(24)) } }
         }
+    }
+
+    private func chip(_ t: String, _ icon: String, _ id: String, _ act: @escaping () -> Void) -> some View {
+        Button { Haptics.press(); act() } label: {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 19, weight: .medium)).foregroundStyle(Theme.accent).frame(height: 24)
+                Text(t).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }.frame(maxWidth: .infinity, minHeight: 58).background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
+        }.accessibilityLabel(t).accessibilityIdentifier(id)
     }
 
     // MARK: Danh sách action
@@ -139,8 +162,8 @@ struct ButtonEditorView: View {
             }
             .onMove { f, t in edit { $0[keyPath: key].move(fromOffsets: f, toOffset: t) } }
             .onDelete { o in edit { $0[keyPath: key].remove(atOffsets: o) }; client.edit(target.profileID) { $0.pruneFolders() } }
-            Button("Thêm action", systemImage: "plus.circle.fill") { sheet = .add(long) }.accessibilityIdentifier(long ? "add-long-action" : "add-action")
-        } header: { Text(long ? "Khi giữ nút" : "Khi chạm") } footer: {
+            Button(b[keyPath: key].isEmpty ? "Gán chức năng" : "Thêm bước", systemImage: "plus.circle.fill") { sheet = .add(long) }.accessibilityIdentifier(long ? "add-long-action" : "add-action")
+        } header: { Text(long ? "Chức năng khi giữ" : "Chức năng khi chạm") } footer: {
             if !long, b.actions.count > 1 { Text("Chạy lần lượt từ trên xuống. Giữ và kéo để đổi thứ tự, vuốt trái để xoá.") }
         }
     }

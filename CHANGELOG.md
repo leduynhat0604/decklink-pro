@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## Phím tuỳ chỉnh và thanh công cụ (2026-12-30)
+- Cài đặt có mục Phím tuỳ chỉnh: xem mọi phím của một profile, tạo phím mới, gán chức năng và hình đại diện.
+- Hình đại diện lấy từ thư viện ảnh (kéo và phóng để căn), biểu tượng, logo ứng dụng, emoji hoặc chỉ chữ. Logo PNG nền trong giữ nguyên hình.
+- Bỏ nút Nói và Chụp. Nút Phím tắt (⌘) chuyển lên cạnh bút chì, phím khi máy dọc to thêm.
+- Thanh bên phải khi máy ngang chỉ còn: đổi profile, trang, phím tắt.
+
 ## Màn hình nghỉ (2026-12-30)
 - Không chạm 30 giây (chỉnh được) thì trình chiếu ảnh tự chọn hoặc album Mục yêu thích, kèm đồng hồ. Chạm hoặc đưa tay lại gần thì về đúng chỗ đang dùng.
 - Nhận tay bằng cảm biến gần; có thể bật thêm camera trước để nhận từ xa hơn và khi máy ngang.
