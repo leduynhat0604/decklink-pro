@@ -171,29 +171,6 @@ final class DeckLinkUITests: XCTestCase {
     }
 
     /// Mọi chế độ RGB, tuỳ chọn còn sau khi mở lại, nút vẫn chạy thật, yêu thích, chiều ngang.
-    /// Chữ và ảnh đi tới Mac Agent thật. Bản thử không có quyền Accessibility nên không gõ vào máy của ai.
-    func test7_SpeakAndPhoto() {
-        app.launch()
-        online()
-        shot("50-deck-noi-chup")
-        wait("input-speak").tap()
-        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for _ in 0..<2 { let ok = board.alerts.buttons.element(boundBy: 1); if ok.waitForExistence(timeout: 4) { ok.tap() } }
-        let t = wait("dictation-text")
-        sleep(2)
-        shot("51-noi")
-        t.tap()
-        t.typeText("Xin chao")
-        shot("52-sua-chu")
-        el("dictation-type").tap()
-        waitUntil("đóng bảng Nói") { !self.el("dictation-type").exists }
-        sleep(3)
-        wait("input-photo").tap()
-        wait("photo-sample").tap()
-        sleep(1)
-        shot("53-chup")
-    }
-
     /// Chép bản mới đè lên app Mac đang chạy, bấm Khởi động lại trên iPhone, rồi iPhone tự nối lại.
     func test9_RestartAgentForUpdate() {
         app.launch()
@@ -204,7 +181,7 @@ final class DeckLinkUITests: XCTestCase {
         XCTAssertTrue(b.waitForExistence(timeout: 20))
         shot("70-ban-moi")
         b.tap()
-        waitUntil("nối lại với bản mới", 30) { !b.exists && self.el("input-speak").exists }
+        waitUntil("nối lại với bản mới", 30) { !b.exists && self.el("input-shortcuts").exists }
         sleep(4)
         XCTAssertFalse(b.exists)
         shot("71-da-khoi-dong-lai")
@@ -226,7 +203,7 @@ final class DeckLinkUITests: XCTestCase {
                 XCTAssertGreaterThan(k.height, 108); XCTAssertGreaterThan(k.width, 118); XCTAssertLessThan(k.width / k.height, 1.11)
                 XCTAssertGreaterThan(k.minX, 47); XCTAssertLessThan(k.maxX, screen.width - 47)
             }
-            for id in ["tab-deck", "tab-settings", "edit", "input-speak", "input-photo", "status"] { XCTAssertTrue(el(id).isHittable, id) }
+            for id in ["tab-deck", "tab-settings", "edit", "input-shortcuts", "profile-menu", "status"] { XCTAssertTrue(el(id).isHittable, id) }
             shot("80-ngang-\(tag)-deck")
         }
         el("edit").tap(); sleep(1); shot("81-ngang-sua")
@@ -242,9 +219,8 @@ final class DeckLinkUITests: XCTestCase {
             shot("85-ngang-tro-chuyen"); el("talk-text").tap(); sleep(1); shot("86-ngang-ban-phim")
             app.typeText("\n"); app.buttons["Kết thúc"].tap(); wait("talk-home").tap()
         }
-        wait("open-claude").tap(); sleep(4); shot("87-ngang-claude"); el("claude-close").tap()
-        wait("tab-deck").tap()
-        wait("input-speak").tap()
+        wait("open-claude").tap(); sleep(4); shot("87-ngang-claude")
+        wait("claude-speak").tap()
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for _ in 0..<2 { let ok = board.alerts.buttons.element(boundBy: 1); if ok.waitForExistence(timeout: 3) { ok.tap() } }
         wait("dictation-text"); sleep(1); shot("88-ngang-noi")
@@ -254,9 +230,16 @@ final class DeckLinkUITests: XCTestCase {
         sleep(2)
         XCTAssertTrue((el("dictation-text").value as? String ?? "").contains("Xin chao"))
         XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(1); app.buttons["Huỷ"].tap()
+        sleep(1); app.buttons["Huỷ"].tap(); wait("claude-close").tap()
+        wait("tab-deck").tap()
+        // Đổi profile và trang ngay trên thanh bên phải.
+        el("profile-menu").tap(); app.buttons["DAVINCI RESOLVE"].tap()
+        waitUntil("đổi profile") { (self.el("profile-menu").value as? String) == "DAVINCI RESOLVE" }
+        XCTAssertTrue(wait("page-indicator").label.hasPrefix("Trang 1")); el("page-indicator").tap()
+        waitUntil("sang trang 2") { self.el("page-indicator").label.hasPrefix("Trang 2") }
+        sleep(1); shot("92-ngang-resolve")
+        XCTAssertFalse(el("input-speak").exists); XCTAssertFalse(el("input-photo").exists)
         wait("input-shortcuts").tap(); sleep(3); shot("90-ngang-phim-tat"); app.buttons["Xong"].tap()
-        wait("input-photo").tap(); wait("photo-sample").tap()
         XCUIDevice.shared.orientation = .portrait
         sleep(2); shot("91-doc-tro-lai")
     }

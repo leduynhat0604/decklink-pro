@@ -9,13 +9,13 @@
 		<string>_decklink._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Nút Chụp dùng camera để dán ảnh vào Mac. Nếu bạn bật nhận tay, camera trước chỉ xem có tay lại gần khi màn hình đang nghỉ, không lưu hình.</string>
+	<string>Nếu bạn bật nhận tay, camera trước chỉ xem có tay lại gần khi màn hình đang nghỉ, không lưu hình.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>DeckLink cần tìm và kết nối tới Mac của bạn trong cùng mạng Wi-Fi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Dùng vị trí gần đúng để hiện thời tiết nơi bạn đang ở.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nút Nói dùng mic để chuyển lời bạn nói thành chữ trên Mac.</string>
+	<string>Dùng mic để chuyển lời bạn nói thành chữ trên Mac.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Dùng album Mục yêu thích để trình chiếu trên màn hình nghỉ.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

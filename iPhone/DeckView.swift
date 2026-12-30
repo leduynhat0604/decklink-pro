@@ -15,7 +15,7 @@ struct DeckView: View {
 
     @State private var tab = Tab.deck
     @State private var talk: Conversation?
-    @State private var inputSheet: InputSheet?
+    @State private var shortcuts = false
     @State private var notchLeft = true
     @Environment(\.scenePhase) private var phase
 
@@ -34,7 +34,6 @@ struct DeckView: View {
             let wide = geo.size.width > geo.size.height
             // Cùng một cây giao diện cho hai chiều, nên xoay máy không làm mất trạng thái của tab đang mở.
             let outer = wide ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 0))
-            let input = tab == .deck || tab == .running
             // Máy có Dynamic Island: thanh trên nằm hai bên đảo, nhường chiều cao cho phím to hơn.
             let island = !wide && geo.safeAreaInsets.top >= 59
             outer {
@@ -51,8 +50,8 @@ struct DeckView: View {
                 }
                 .scrollContentBackground(.hidden)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if wide { if input { rightRail.zIndex(1) } } else if !editing {
-                    if input { InputBar(vertical: false, open: $inputSheet).padding(.vertical, 4) }
+                if wide { if tab == .deck { rightRail.zIndex(1) } } else if !editing {
+                    if tab == .deck || tab == .running { Notice(compact: false) }
                     tabBar
                 }
             }
@@ -65,7 +64,7 @@ struct DeckView: View {
         .ignoresSafeArea(.keyboard)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
-        .inputSheets($inputSheet)
+        .sheet(isPresented: $shortcuts) { AppShortcutsView() }
         .sheet(item: $target, onDismiss: nil) { t in ButtonEditorView(target: t) }
         .sheet(item: $sheet) { s in
             switch s {
@@ -102,7 +101,7 @@ struct DeckView: View {
                 if !wide {
                     Group { if island { islandBar(profile) } else { HStack(spacing: 8) { lead(profile); Spacer(minLength: 4); status(profile); controls(profile) } } }
                         .frame(height: 40).padding(.horizontal, 14)
-                    strip(profile, vertical: false)
+                    strip(profile)
                 }
                 pager(profile, wide: wide)
                 if !wide { pageBar(profile) }
@@ -160,16 +159,42 @@ struct DeckView: View {
         }.frame(width: Self.rail)
     }
 
-    /// Bên phải: đổi profile, đổi trang, Nói, Phím tắt và Chụp.
+    static let slim: CGFloat = 46
+
+    /// Bên phải chỉ còn: profile đang dùng (chạm để đổi), trang và phím tắt.
     private var rightRail: some View {
-        VStack(spacing: 6) {
-            if tab == .deck, let profile {
-                if container != .root { backButton }
-                strip(profile, vertical: true)
+        VStack(spacing: 8) {
+            if let profile {
+                if container != .root { RailButton(icon: "chevron.left", label: "Quay lại", tint: .white) { navigate(.back) }.accessibilityIdentifier("back") }
+                profileMenu(profile)
+                Spacer(minLength: 0)
                 pageDots(profile)
-            } else { Spacer(minLength: 0) }
-            if !editing { InputBar(vertical: true, open: $inputSheet) }
-        }.frame(width: Self.rail)
+                Spacer(minLength: 0)
+            }
+            if !editing {
+                Notice(compact: true)
+                RailButton(icon: "command", label: "Phím tắt") { openShortcuts() }.accessibilityIdentifier("input-shortcuts")
+            }
+        }.padding(.vertical, 10).frame(width: Self.slim) // tránh góc bo của màn hình
+    }
+
+    private func profileMenu(_ p: Profile) -> some View {
+        let tint = Color(hex: p.accent)
+        return Menu {
+            Picker("Profile", selection: .init(get: { p.id }, set: { Haptics.press(); select($0) })) {
+                ForEach(client.config.profiles) { q in Label(q.name, systemImage: q.symbol).tag(q.id) }
+            }
+        } label: {
+            Image(systemName: p.symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(.white).frame(width: Self.slim, height: Self.slim)
+                .background(tint.opacity(0.28), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(tint.opacity(0.8), lineWidth: 1) }
+        }
+        .menuOrder(.fixed).accessibilityLabel("Đổi profile").accessibilityValue(p.name).accessibilityIdentifier("profile-menu")
+    }
+
+    private func openShortcuts() {
+        guard client.isOnline else { client.toast = "Đang ngoại tuyến. Hãy kết nối Mac trước."; return }
+        shortcuts = true
     }
 
     /// Chạm để sang trang kế, tới trang cuối thì quay về đầu. Vuốt trên lưới vẫn dùng được.
@@ -177,10 +202,9 @@ struct DeckView: View {
         let n = p.pages(in: container).count, i = min(client.view.page, n - 1)
         if n > 1 {
             Button { Haptics.press(); navigate(.page((i + 1) % n)) } label: {
-                VStack(spacing: 3) {
-                    Text("\(i + 1)/\(n)").font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(.white)
-                    HStack(spacing: 4) { ForEach(0..<min(n, 8), id: \.self) { Circle().fill(.white.opacity($0 == i ? 0.9 : 0.28)).frame(width: 4, height: 4) } }
-                }.frame(width: 52, height: 34).background(Theme.surface, in: Capsule()).contentShape(Rectangle())
+                VStack(spacing: 7) { ForEach(0..<min(n, 8), id: \.self) { Capsule().fill(.white.opacity($0 == i ? 0.9 : 0.28)).frame(width: 6, height: $0 == i ? 18 : 6) } }
+                    .animation(.snappy(duration: 0.2), value: i)
+                    .frame(width: Self.slim).padding(.vertical, 12).contentShape(Rectangle())
             }.buttonStyle(PressStyle()).accessibilityLabel("Trang \(i + 1) trên \(n)").accessibilityHint("Chạm để sang trang kế").accessibilityIdentifier("page-indicator")
         }
     }
@@ -248,8 +272,7 @@ struct DeckView: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.frame(width: 134)
             HStack(spacing: 0) {
-                if container != .root, !editing { status(p, dotOnly: true) }
-                if editing { pageMenu(p) }
+                if editing { pageMenu(p) } else if container != .root, !client.isOnline { status(p, dotOnly: true) } else { shortcutsButton }
                 editToggle
             }.padding(.trailing, 6).frame(maxWidth: .infinity, alignment: .trailing) // tránh góc bo của màn hình
         }
@@ -269,9 +292,8 @@ struct DeckView: View {
 
     @ViewBuilder private func controls(_ p: Profile) -> some View {
         HStack(spacing: 0) {
-            if editing { pageMenu(p) }
+            if editing { pageMenu(p) } else { shortcutsButton }
             editToggle
-            if !editing { settingsButton }
         }
     }
 
@@ -283,8 +305,8 @@ struct DeckView: View {
     private var backButton: some View {
         CircleButton(icon: "chevron.left", label: "Quay lại") { navigate(.back) }.accessibilityIdentifier("back")
     }
-    private var settingsButton: some View {
-        CircleButton(icon: "gearshape.fill", label: "Cài đặt") { tab = .settings }.accessibilityIdentifier("settings")
+    private var shortcutsButton: some View {
+        CircleButton(icon: "command", label: "Phím tắt") { openShortcuts() }.accessibilityIdentifier("input-shortcuts")
     }
     private var editToggle: some View {
         CircleButton(icon: editing ? "checkmark" : "pencil", label: editing ? "Xong" : "Sửa", active: editing) {
@@ -443,41 +465,35 @@ struct DeckView: View {
     }
 
     /// Đổi profile bằng một chạm; profile đang dùng hiện cả tên.
-    private func strip(_ p: Profile, vertical: Bool) -> some View {
-        let line = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return ScrollViewReader { proxy in
-            ScrollView(vertical ? .vertical : .horizontal) {
-                line {
+    private func strip(_ p: Profile) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
                     ForEach(client.config.profiles) { q in
                         let on = q.id == p.id, tint = Color(hex: q.accent)
                         Button { Haptics.press(); select(q.id) } label: {
-                            let label = vertical ? AnyLayout(VStackLayout(spacing: 1)) : AnyLayout(HStackLayout(spacing: 7))
-                            label {
+                            HStack(spacing: 7) {
                                 Image(systemName: q.symbol).font(.system(size: 16, weight: .medium))
-                                if on, vertical { Text(q.name).font(.system(size: 8.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 3) }
-                                if on, !vertical { Text(q.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
+                                if on { Text(q.name).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize() }
                             }
                             .foregroundStyle(on ? .white : .white.opacity(0.55))
-                            .padding(.horizontal, on && !vertical ? 14 : 0).frame(minWidth: 42).frame(width: vertical ? 58 : nil, height: 38)
-                            .background(on ? tint.opacity(0.28) : Theme.surface, in: RoundedRectangle(cornerRadius: vertical ? 14 : 19, style: .continuous))
-                            .overlay { if on { RoundedRectangle(cornerRadius: vertical ? 14 : 19, style: .continuous).strokeBorder(tint.opacity(0.8), lineWidth: 1) } }
+                            .padding(.horizontal, on ? 14 : 0).frame(minWidth: 42).frame(height: 38)
+                            .background(on ? tint.opacity(0.28) : Theme.surface, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                            .overlay { if on { RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(tint.opacity(0.8), lineWidth: 1) } }
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle()).id(q.id)
                         .accessibilityLabel(q.name).accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("profile-\(q.name)")
                     }
                 }
-                .padding(vertical ? .vertical : .horizontal, 6)
+                .padding(.horizontal, 6)
             }
             .scrollIndicators(.hidden)
-            .mask {
-                if vertical { VStack(spacing: 0) { fade(.top).frame(height: 6); Color.black; fade(.bottom).frame(height: 16) } }
-                else { HStack(spacing: 0) { fade(.leading).frame(width: 6); Color.black; fade(.trailing).frame(width: 22) } }
-            }
-            .padding(.horizontal, vertical ? 0 : 8)
+            .mask { HStack(spacing: 0) { fade(.leading).frame(width: 6); Color.black; fade(.trailing).frame(width: 22) } }
+            .padding(.horizontal, 8)
             .onChange(of: p.id, initial: true) { _, id in withAnimation { proxy.scrollTo(id, anchor: .center) } }
         }
-        .frame(height: vertical ? nil : 42)
+        .frame(height: 42)
     }
     /// Mờ dần ra phía mép.
     private func fade(_ e: UnitPoint) -> some View { LinearGradient(colors: [.clear, .black], startPoint: e, endPoint: UnitPoint(x: 1 - e.x, y: 1 - e.y)) }
