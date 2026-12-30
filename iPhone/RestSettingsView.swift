@@ -8,7 +8,7 @@ struct RestSettingsView: View {
     @Environment(DeckClient.self) private var client
     @Environment(\.openURL) private var openURL
     @AppStorage(RestScreen.Key.on) private var on = true
-    @AppStorage(RestScreen.Key.after) private var after = 300
+    @AppStorage(RestScreen.Key.after) private var after = 30
     @AppStorage(RestScreen.Key.slide) private var slide = 15
     @AppStorage(RestScreen.Key.shuffle) private var shuffle = true
     @AppStorage(RestScreen.Key.clock) private var clock = true

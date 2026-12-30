@@ -261,6 +261,16 @@ final class DeckLinkUITests: XCTestCase {
         sleep(2); shot("91-doc-tro-lai")
     }
 
+    func testC_RestAfter30s() {
+        app.launch()
+        online()
+        el("tab-deck").tap()
+        let t = Date()
+        wait("rest", 45)
+        XCTAssertEqual(Date().timeIntervalSince(t), 30, accuracy: 6)
+        el("rest").tap()
+    }
+
     func testB_RestScreen() {
         app.launchArguments = ["-restAfter", "6", "-restSlide", "4", "-restShuffle", "NO"]
         app.launch()

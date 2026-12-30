@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 final class RestScreen {
     static let shared = RestScreen()
     enum Key { static let on = "restOn", after = "restAfter", slide = "restSlide", shuffle = "restShuffle", clock = "restClock", level = "restLevel", camera = "restCamera", album = "restAlbum" }
-    static let defaults: [String: Any] = [Key.on: true, Key.after: 300, Key.slide: 15, Key.shuffle: true, Key.clock: true, Key.level: 0.8, Key.camera: false, Key.album: false]
+    static let defaults: [String: Any] = [Key.on: true, Key.after: 30, Key.slide: 15, Key.shuffle: true, Key.clock: true, Key.level: 0.8, Key.camera: false, Key.album: false]
 
     private(set) var resting = false
     @ObservationIgnored private var window: UIWindow?
@@ -20,7 +20,10 @@ final class RestScreen {
     @ObservationIgnored private let watched = NSHashTable<UIWindow>.weakObjects()
 
     private init() {
-        UserDefaults.standard.register(defaults: Self.defaults)
+        let d = UserDefaults.standard
+        d.register(defaults: Self.defaults)
+        // Một lần duy nhất: đưa máy đã lưu thời gian chờ cũ về 30 giây. Sau đó người dùng chỉnh sao giữ vậy.
+        if !d.bool(forKey: "restAfter30") { d.removeObject(forKey: Key.after); d.set(true, forKey: "restAfter30") }
         NotificationCenter.default.addObserver(forName: UITextField.textDidChangeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { RestScreen.shared.touched() } }
         NotificationCenter.default.addObserver(forName: UITextView.textDidChangeNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { RestScreen.shared.touched() } }
     }

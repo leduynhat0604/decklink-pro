@@ -1,7 +1,7 @@
 # Lịch sử thay đổi
 
 ## Màn hình nghỉ (2026-12-30)
-- Không chạm một lúc thì trình chiếu ảnh tự chọn hoặc album Mục yêu thích, kèm đồng hồ. Chạm hoặc đưa tay lại gần thì về đúng chỗ đang dùng.
+- Không chạm 30 giây (chỉnh được) thì trình chiếu ảnh tự chọn hoặc album Mục yêu thích, kèm đồng hồ. Chạm hoặc đưa tay lại gần thì về đúng chỗ đang dùng.
 - Nhận tay bằng cảm biến gần; có thể bật thêm camera trước để nhận từ xa hơn và khi máy ngang.
 - Chỉnh trong Cài đặt, mục Màn hình nghỉ.
 
