@@ -9,7 +9,7 @@
 ## Di chuyển
 - Vuốt ngang hoặc bấm mũi tên để đổi trang. Nút thư mục mở trang con, mũi tên góc trái để quay lại.
 - Hàng biểu tượng phía trên đổi profile bằng một chạm (cuộn ngang để thấy đủ). Xoay ngang máy, lưới 3×5 thành 5×3.
-- Thanh dưới cùng: Deck, Profile, Yêu thích, Cài đặt.
+- Thanh dưới cùng: Deck, Trợ lý, Ứng dụng, Profile, Yêu thích, Cài đặt. Nút ⌘ hiện phím tắt của app đang mở trên Mac.
 
 ## Sửa nút
 - Giữ ô trống để tạo nút, hoặc bấm biểu tượng bút chì để vào chế độ sửa. Khi đó chạm để sửa, kéo để đổi chỗ.
@@ -55,16 +55,17 @@ Trên Mac, mục Thiết bị, chọn **Thu hồi quyền**. Máy đó bị ng�
 
 Mục **Chẩn đoán** trong Cài đặt trên iPhone hiện độ trễ, địa chỉ, quyền và số lần nối lại.
 
-## Tab Đang mở
+## Tab Ứng dụng
 
 Hiện các app đang mở trên Mac, giống những biểu tượng có dấu chấm trên Dock. App đang ở phía trước có viền xanh. Chạm một app để chuyển sang. Danh sách tự cập nhật khoảng 2 giây một lần.
 
-## Nút Nói và nút Chụp
+## Phím tuỳ chỉnh
 
-Hai nút nằm trên thanh dưới, ở tab Deck và tab Đang mở. Trước khi dùng, bấm vào ô nhập chữ trên Mac.
+Vào Cài đặt, **Phím tuỳ chỉnh**. Chọn profile rồi bấm **Tạo phím mới**, hoặc chạm một phím để sửa. Hình đại diện lấy từ thư viện ảnh (kéo và chụm để căn), biểu tượng, logo app, emoji hoặc chỉ chữ. Bấm **Thêm bước** để một phím làm nhiều việc liên tiếp.
 
-- **Nói**: nói xong, sửa chữ nếu cần, rồi chọn Gõ vào Mac hoặc Gõ và gửi (tự nhấn Return). Nếu iPhone không tự nhận dạng được ngôn ngữ đang chọn, âm thanh được gửi tới Apple; bảng Nói ghi rõ đang dùng cách nào.
-- **Chụp**: chụp rồi chọn Dùng ảnh, ảnh được dán vào ứng dụng phía trước. Clipboard cũ được trả lại sau khoảng 1,5 giây.
+## Màn hình nghỉ
+
+Khi app đang mở, iPhone không tự khoá. Sau 30 giây không chạm, app chiếu ảnh bạn đã chọn. Đổi ảnh và thời gian ở Cài đặt, **Màn hình nghỉ**.
 
 ## Các đường kết nối
 
