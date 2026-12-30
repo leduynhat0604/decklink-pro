@@ -50,7 +50,7 @@ struct AssistantView: View {
         }
         .onAppear { talk.context = { context() } }
         .onChange(of: brain, initial: true) { _, b in talk.brain = b }
-        .fullScreenCover(isPresented: $showClaude) { ClaudeScreenView() }
+        .fullScreenCover(isPresented: $showClaude) { ClaudeScreenView().staysAwake() }
     }
 
     // MARK: Trò chuyện

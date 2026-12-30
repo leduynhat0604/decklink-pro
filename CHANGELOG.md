@@ -1,5 +1,10 @@
 # Lịch sử thay đổi
 
+## Màn hình nghỉ (2026-12-30)
+- Không chạm một lúc thì trình chiếu ảnh tự chọn hoặc album Mục yêu thích, kèm đồng hồ. Chạm hoặc đưa tay lại gần thì về đúng chỗ đang dùng.
+- Nhận tay bằng cảm biến gần; có thể bật thêm camera trước để nhận từ xa hơn và khi máy ngang.
+- Chỉnh trong Cài đặt, mục Màn hình nghỉ.
+
 ## iPhone 18 Pro (2026-12-30)
 - Máy có Dynamic Island: khi dọc, thanh trên nằm hai bên đảo nên phím to hơn khoảng 10%; khi ngang, thanh tab sát đảo hơn. iPhone 13 Pro giữ nguyên.
 - Chuyển động trong app được chạy tới 120 Hz trên màn hình ProMotion.

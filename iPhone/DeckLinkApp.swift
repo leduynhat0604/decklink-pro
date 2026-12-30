@@ -7,6 +7,7 @@ struct DeckLinkApp: App {
     @State private var client = DeckLinkApp.makeClient()
     @Environment(\.scenePhase) private var phase
     @AppStorage("keepAwake") private var keepAwake = true
+    @AppStorage(RestScreen.Key.on) private var restOn = true
 
     var body: some Scene {
         WindowGroup {
@@ -17,12 +18,12 @@ struct DeckLinkApp: App {
         }
         .onChange(of: phase, initial: true) { _, p in
             switch p {
-            case .active: client.start(); UIApplication.shared.isIdleTimerDisabled = keepAwake
-            case .background: client.stop()
+            case .active: client.start(); UIApplication.shared.isIdleTimerDisabled = keepAwake || restOn; RestScreen.shared.active()
+            case .background: client.stop(); RestScreen.shared.inactive()
             default: break
             }
         }
-        .onChange(of: keepAwake) { _, v in UIApplication.shared.isIdleTimerDisabled = v }
+        .onChange(of: keepAwake || restOn) { _, v in UIApplication.shared.isIdleTimerDisabled = v }
     }
 
     private static func makeClient() -> DeckClient {

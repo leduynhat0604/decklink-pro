@@ -261,6 +261,34 @@ final class DeckLinkUITests: XCTestCase {
         sleep(2); shot("91-doc-tro-lai")
     }
 
+    func testB_RestScreen() {
+        app.launchArguments = ["-restAfter", "6", "-restSlide", "4", "-restShuffle", "NO"]
+        app.launch()
+        online()
+        el("profile-PHOTOGRAPHY").tap()
+        // Chạm đều thì không nghỉ.
+        for _ in 0..<4 { sleep(3); el("profile-PHOTOGRAPHY").tap(); XCTAssertFalse(el("rest").exists) }
+        wait("rest", 15); sleep(2); shot("A0-nghi-chua-co-anh")
+        // Chạm đúng chỗ một phím: chỉ thoát, không chạy phím.
+        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap()
+        waitUntil("thoát nghỉ", 5) { !self.el("rest").exists }
+        sleep(1); XCTAssertFalse(el("toast").exists); XCTAssertTrue(el("profile-PHOTOGRAPHY").isHittable)
+        el("tab-settings").tap(); wait("rest-settings").tap(); wait("rest-add").tap()
+        let imgs = app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'PXGGridLayout'"))
+        XCTAssertTrue(imgs.element(boundBy: 0).waitForExistence(timeout: 20))
+        for i in 0..<3 { imgs.element(boundBy: i).coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
+        sleep(1); app.coordinate(withNormalizedOffset: .init(dx: 0.94, dy: 0.165)).tap()
+        waitUntil("chép ảnh", 20) { self.app.buttons.matching(identifier: "rest-remove").count == 3 || self.el("rest").exists }
+        if el("rest").exists { el("rest").tap(); sleep(1) }
+        shot("A1-cai-dat-nghi")
+        wait("rest-preview").tap(); wait("rest"); sleep(3); shot("A2-nghi-doc")
+        waitUntil("sang ảnh khác", 12) { (self.el("rest").value as? String) == "Ảnh 2" }
+        XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); shot("A3-nghi-ngang")
+        XCTAssertTrue(el("rest").exists)
+        el("rest").tap(); XCUIDevice.shared.orientation = .portrait; sleep(1)
+        waitUntil("thoát nghỉ", 5) { !self.el("rest").exists }
+    }
+
     func test8_Assistant() {
         app.launch()
         online()

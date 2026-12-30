@@ -106,12 +106,12 @@ private struct InputSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: shown(.shortcuts)) { AppShortcutsView() }
-            .sheet(isPresented: shown(.speak)) { DictationView() }
+            .sheet(isPresented: shown(.speak)) { DictationView().staysAwake() }
             .fullScreenCover(isPresented: shown(.photo)) {
                 #if targetEnvironment(simulator)
                 Button("Gửi ảnh thử") { open = nil; paste(Self.sample()) }.accessibilityIdentifier("photo-sample")
                 #else
-                CameraPicker { img in open = nil; if let img { paste(img) } }.ignoresSafeArea()
+                CameraPicker { img in open = nil; if let img { paste(img) } }.ignoresSafeArea().staysAwake()
                 #endif
             }
     }

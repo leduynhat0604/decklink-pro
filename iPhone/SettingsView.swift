@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("haptics") private var haptics = true
     @AppStorage("showNames") private var showNames = false
     @AppStorage("keepAwake") private var keepAwake = true
+    @AppStorage(RestScreen.Key.on) private var restOn = true
     @AppStorage("autoSwitch") private var autoSwitch = true
     @State private var export: DeckArchive?
     @State private var importing = false
@@ -28,9 +29,12 @@ struct SettingsView: View {
                     Toggle("Hiện tên dưới logo", isOn: $showNames).accessibilityIdentifier("show-names")
                     NavigationLink { RGBSettingsView() } label: { Label("Đèn RGB", systemImage: "light.strip.2") }.accessibilityIdentifier("rgb-settings")
                 }
+                Section {
+                    NavigationLink { RestSettingsView() } label: { Label("Màn hình nghỉ", systemImage: "photo.on.rectangle.angled") }.accessibilityIdentifier("rest-settings")
+                    Toggle("Giữ màn hình luôn sáng", isOn: $keepAwake).disabled(restOn)
+                } footer: { if restOn { Text("Màn hình nghỉ đang bật nên màn hình luôn được giữ sáng.") } }
                 Section("Sử dụng") {
                     Toggle("Rung khi bấm", isOn: $haptics)
-                    Toggle("Giữ màn hình luôn sáng", isOn: $keepAwake)
                     Toggle("Tự đổi profile theo ứng dụng trên Mac", isOn: $autoSwitch)
                 }
                 Section {

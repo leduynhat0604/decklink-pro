@@ -81,6 +81,7 @@ struct DeckView: View {
             Button("Huỷ", role: .cancel) {}
             Button("Lưu") { if let r = renaming { editPages { if let i = $0.firstIndex(where: { $0.id == r.id }) { $0[i].name = newName } } } }
         }
+        .staysAwake(talk?.isOn == true)
         .onChange(of: SiriRequest.shared.talk, initial: true) { siri() }
         .onChange(of: client.isOnline) { siri() }
         .onChange(of: tab) { _, t in if t != .assistant { talk?.stop() } }
@@ -487,6 +488,7 @@ struct DeckView: View {
     /// Siri gọi: vào thẳng cuộc trò chuyện, chờ Mac nối xong nếu cần.
     private func siri() {
         guard SiriRequest.shared.talk else { return }
+        RestScreen.shared.end()
         if talk == nil { talk = Conversation(client) }
         tab = .assistant
         guard client.isOnline else { return }
