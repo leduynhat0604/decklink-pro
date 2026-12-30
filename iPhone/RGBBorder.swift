@@ -171,6 +171,7 @@ final class RGBBorderUIView: UIView {
             let a = CAKeyframeAnimation(keyPath: "opacity")
             a.values = [from, 1, rest]; a.keyTimes = [0, 0.12, 1]; a.duration = 0.75
             a.timingFunctions = [.init(name: .easeOut), .init(name: .easeInEaseOut)]
+            a.preferredFrameRateRange = .init(minimum: 60, maximum: 120, preferred: 120)
             l.add(a, forKey: "pulse")
         }
     }

@@ -162,7 +162,7 @@ final class DeckLinkUITests: XCTestCase {
         online()
         wait("key-Gọi thử").tap()
         waitUntil("chạy sau khi mở lại") { self.hits("hai") >= 2 }
-        el("settings").tap()
+        el("tab-settings").tap()
         shot("12-cai-dat")
         wait("diagnostics").tap()
         wait("latency")

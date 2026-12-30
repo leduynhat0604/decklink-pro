@@ -1,5 +1,9 @@
 # Lịch sử thay đổi
 
+## iPhone 18 Pro (2026-12-30)
+- Máy có Dynamic Island: khi dọc, thanh trên nằm hai bên đảo nên phím to hơn khoảng 10%; khi ngang, thanh tab sát đảo hơn. iPhone 13 Pro giữ nguyên.
+- Chuyển động trong app được chạy tới 120 Hz trên màn hình ProMotion.
+
 ## Giao diện RGB Neon (2026-12-29)
 - Viền đèn RGB chạy theo đúng chu vi màn hình, vòng quanh tai thỏ, đúng cả khi xoay ngang hai chiều.
 - Sáu chế độ: Cầu vồng, Nhịp thở, Một màu, Hai màu, Phản ứng, Tắt. Chỉnh tốc độ, hướng, độ sáng, quầng sáng, độ dày, màu; tự lưu.

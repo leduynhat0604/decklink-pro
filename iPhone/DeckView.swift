@@ -35,11 +35,13 @@ struct DeckView: View {
             // Cùng một cây giao diện cho hai chiều, nên xoay máy không làm mất trạng thái của tab đang mở.
             let outer = wide ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 0))
             let input = tab == .deck || tab == .running
+            // Máy có Dynamic Island: thanh trên nằm hai bên đảo, nhường chiều cao cho phím to hơn.
+            let island = !wide && geo.safeAreaInsets.top >= 59
             outer {
                 if wide { leftRail.zIndex(1) }
                 Group {
                     switch tab {
-                    case .deck: deck(wide: wide)
+                    case .deck: deck(wide: wide, island: island).padding(.top, island ? 12 - geo.safeAreaInsets.top : 0)
                     case .assistant: if let talk { AssistantView(talk: talk) }
                     case .running: RunningAppsView()
                     case .profiles: ProfilesView { select($0); tab = .deck }
@@ -55,7 +57,7 @@ struct DeckView: View {
                 }
             }
             // Chừa chỗ cho dải đèn và quầng sáng ở mép màn hình. Khi ngang, thanh home đã ẩn nên dùng luôn phần mép dưới.
-            .padding(.leading, wide ? (notchLeft ? 0 : 20 - geo.safeAreaInsets.leading) : 6).padding(.trailing, wide ? (notchLeft ? 20 - geo.safeAreaInsets.trailing : 0) : 6).padding(.top, wide ? Self.edge : 0).padding(.bottom, wide ? Self.edge - geo.safeAreaInsets.bottom : 2)
+            .padding(.leading, wide ? (notchLeft ? Self.beside(geo.safeAreaInsets.leading) : 20 - geo.safeAreaInsets.leading) : 6).padding(.trailing, wide ? (notchLeft ? 20 - geo.safeAreaInsets.trailing : Self.beside(geo.safeAreaInsets.trailing)) : 6).padding(.top, wide ? Self.edge : 0).padding(.bottom, wide ? Self.edge - geo.safeAreaInsets.bottom : 2)
             .background { if tab == .deck, let profile { ProfileBackground(profile: profile).animation(.easeInOut(duration: 0.25), value: profile.id) } else { Color.black.ignoresSafeArea() } }
         }
         .onAppear(perform: findNotch)
@@ -93,11 +95,11 @@ struct DeckView: View {
         .onChange(of: client.apps.isEmpty, initial: true) { redesignOnce() }
     }
 
-    @ViewBuilder private func deck(wide: Bool) -> some View {
+    @ViewBuilder private func deck(wide: Bool, island: Bool) -> some View {
         if let profile {
             VStack(spacing: 8) {
                 if !wide {
-                    HStack(spacing: 8) { lead(profile); Spacer(minLength: 4); status(profile); controls(profile) }
+                    Group { if island { islandBar(profile) } else { HStack(spacing: 8) { lead(profile); Spacer(minLength: 4); status(profile); controls(profile) } } }
                         .frame(height: 40).padding(.horizontal, 14)
                     strip(profile, vertical: false)
                 }
@@ -130,6 +132,8 @@ struct DeckView: View {
     // MARK: Hai thanh bên khi máy ngang
 
     static let edge: CGFloat = 14
+    /// Đảo chỉ chiếm tới khoảng 51 pt, trong khi iOS chừa 62 pt.
+    static func beside(_ inset: CGFloat) -> CGFloat { min(0, 56 - inset) }
     /// iOS chừa lề như nhau ở hai bên, nhưng tai thỏ chỉ nằm một bên; bên còn lại được dùng gần sát mép.
     private func findNotch() {
         let s = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
@@ -232,12 +236,30 @@ struct DeckView: View {
         }
     }
 
-    private func status(_ p: Profile) -> some View {
+    /// Đảo rộng khoảng 126 pt ở giữa. Nút sửa nằm sát mép phải để không bị che khi đảo nở ra lúc nghe nhạc hay gọi điện.
+    private func islandBar(_ p: Profile) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 6) {
+                if container != .root {
+                    backButton
+                    Text(title(p)).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                } else { BrandMark(size: 24).padding(.leading, 6); status(p) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.frame(width: 134)
+            HStack(spacing: 0) {
+                if container != .root, !editing { status(p, dotOnly: true) }
+                if editing { pageMenu(p) }
+                editToggle
+            }.padding(.trailing, 6).frame(maxWidth: .infinity, alignment: .trailing) // tránh góc bo của màn hình
+        }
+    }
+
+    private func status(_ p: Profile, dotOnly: Bool = false) -> some View {
         Button { tab = .settings } label: {
             HStack(spacing: 5) {
                 Circle().fill(statusColor).frame(width: 7, height: 7)
-                Text(shortStatus).font(.caption.weight(.medium)).foregroundStyle(statusColor).lineLimit(1).fixedSize()
-            }.frame(minHeight: 40).contentShape(Rectangle())
+                if !dotOnly { Text(shortStatus).font(.caption.weight(.medium)).foregroundStyle(statusColor).lineLimit(1).fixedSize() }
+            }.frame(minWidth: 40, minHeight: 40).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)

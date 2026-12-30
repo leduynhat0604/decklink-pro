@@ -63,8 +63,20 @@ struct RootView: View {
             Theme.base.ignoresSafeArea()
             if client.mac == nil { ConnectView() } else { DeckView() }
         }
+        .background { if ProcessInfo.processInfo.environment["DECKLINK_METRICS"] != nil { ScreenMetrics() } }
         .overlay { RGBBorder().ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
         .overlay(alignment: .top) { ToastView() }
+    }
+}
+
+/// Đo màn hình thật khi cần: in ra kích thước, vùng an toàn và tần số quét. Chỉ chạy khi mở app kèm biến DECKLINK_METRICS.
+private struct ScreenMetrics: View {
+    var body: some View {
+        GeometryReader { g in
+            Color.clear.onChange(of: "\(g.size) \(g.safeAreaInsets)", initial: true) { _, s in
+                print("METRICS \(DeviceInfo.identifier) \(s) \(UIScreen.main.maximumFramesPerSecond) Hz"); fflush(stdout)
+            }
+        }
     }
 }
 
