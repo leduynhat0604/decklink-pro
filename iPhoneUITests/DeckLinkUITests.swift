@@ -8,6 +8,7 @@ final class DeckLinkUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchArguments = ["-autoSwitch", "NO"] // app người dùng đang mở trên Mac không được đổi profile giữa bài thử
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -280,7 +281,7 @@ final class DeckLinkUITests: XCTestCase {
     }
 
     func testB_RestScreen() {
-        app.launchArguments = ["-restAfter", "6", "-restSlide", "4", "-restShuffle", "NO"]
+        app.launchArguments += ["-restAfter", "6", "-restSlide", "4", "-restShuffle", "NO"]
         app.launch()
         online()
         el("profile-PHOTOGRAPHY").tap()
